@@ -1,0 +1,44 @@
+name: SILENCE Unity builds
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - rebuild/unity-urp
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Windows PC
+            targetPlatform: StandaloneWindows64
+            artifactName: silence-windows
+          - label: Android
+            targetPlatform: Android
+            artifactName: silence-android
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          unityVersion: 6000.0.0f1
+          targetPlatform: ${{ matrix.targetPlatform }}
+          buildName: SILENCE
+          buildsPath: builds
+          allowDirtyBuild: true
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifactName }}
+          path: builds
+          if-no-files-found: error
+          retention-days: 14
