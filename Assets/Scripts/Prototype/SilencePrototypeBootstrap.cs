@@ -27,6 +27,9 @@ public static class SilencePrototypeBootstrap
         BuildRechargeStations(root.transform);
         BuildLighting(root.transform);
         SilencePrototypeAudio.Initialize(root.transform);
+        var hud = root.AddComponent<SilencePrototypeHUD>();
+        hud.Initialize(player.GetComponent<SilencePrototypePlayerController>(),
+            player.GetComponent<SilencePrototypeSensor>());
     }
 
 
