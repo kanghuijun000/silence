@@ -20,6 +20,8 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
     private AudioClip detectorClip;
     private AudioClip chargeClip;
     private AudioClip monsterClip;
+    private AudioClip monsterWalkClip;
+    private AudioClip monsterRunClip;
 
     public static void Initialize(Transform parent)
     {
@@ -57,6 +59,8 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
         detectorClip = CreateTone("DetectorPulse", 620f, 980f, 0.34f);
         chargeClip = CreateTone("ChargeTick", 118f, 142f, 0.18f);
         monsterClip = CreateMonsterCue();
+        monsterWalkClip = CreateImpact("MonsterWalk", 48f, 0.2f, 0.24f);
+        monsterRunClip = CreateImpact("MonsterRun", 62f, 0.18f, 0.3f);
 
         ambienceSource.clip = ambienceClip;
         ambienceSource.Play();
@@ -132,6 +136,13 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
         if (Instance == null) return;
         AudioSource source = Instance.monsterSource != null ? Instance.monsterSource : Instance.effectsSource;
         source.PlayOneShot(Instance.monsterClip, 0.72f);
+    }
+
+    public static void PlayMonsterFootstep(bool running)
+    {
+        if (Instance == null || Instance.monsterSource == null) return;
+        AudioClip clip = running ? Instance.monsterRunClip : Instance.monsterWalkClip;
+        Instance.monsterSource.PlayOneShot(clip, running ? 0.58f : 0.38f);
     }
 
     private static AudioClip CreateAmbience()
@@ -247,5 +258,7 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
         if (detectorClip != null) Destroy(detectorClip);
         if (chargeClip != null) Destroy(chargeClip);
         if (monsterClip != null) Destroy(monsterClip);
+        if (monsterWalkClip != null) Destroy(monsterWalkClip);
+        if (monsterRunClip != null) Destroy(monsterRunClip);
     }
 }
