@@ -41,6 +41,7 @@ public static class SilencePrototypeBootstrap
         hud.Initialize(player.GetComponent<SilencePrototypePlayerController>(),
             player.GetComponent<SilencePrototypeSensor>());
         root.AddComponent<SilencePrototypeNavDiagnostics>();
+        root.AddComponent<SilencePrototypeApplicationLifecycle>();
     }
 
 
@@ -570,6 +571,9 @@ public static class SilencePrototypeBootstrap
             monster.GetComponent<SilencePrototypeMonsterAI>() == null)
             Debug.LogWarning("[SILENCE RUNTIME TEST] Monster AI or NavMeshAgent is missing.");
 
+        if (Object.FindFirstObjectByType<SilencePrototypeApplicationLifecycle>() == null)
+            Debug.LogWarning("[SILENCE RUNTIME TEST] Application lifecycle pause handler is missing.");
+
         int objectiveCount = Object.FindObjectsByType<SilencePrototypeInteractable>(FindObjectsSortMode.None).Length;
         if (objectiveCount != 2)
             Debug.LogWarning("[SILENCE RUNTIME TEST] Expected 2 objective interactables, found " + objectiveCount + ".");
@@ -965,5 +969,30 @@ public sealed class SilencePrototypeRuntimeAssetOwner : MonoBehaviour
 
         ownedAssets.Clear();
         SilencePrototypeBootstrap.ReleaseRuntimeAssetOwner(this);
+    }
+}
+
+public sealed class SilencePrototypeApplicationLifecycle : MonoBehaviour
+{
+    private bool pausedByOperatingSystem;
+
+    private void OnApplicationPause(bool paused)
+    {
+        if (!Application.isMobilePlatform) return;
+
+        if (paused)
+        {
+            if (SilencePrototypeGameState.IsPlaying)
+            {
+                pausedByOperatingSystem = true;
+                SilencePrototypeGameState.PauseGame();
+            }
+            return;
+        }
+
+        // Do not resume gameplay automatically after returning from another
+        // app. Keep the pause screen active so the player explicitly resumes.
+        if (pausedByOperatingSystem)
+            pausedByOperatingSystem = false;
     }
 }
