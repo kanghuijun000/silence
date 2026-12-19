@@ -332,6 +332,11 @@ public static class SilencePrototypeBootstrap
                 floor == 1 || floor == 3 || floor == 4);
         }
 
+        AddFloorMoodVolume(root, "B2 Flooded Maintenance Atmosphere", 12.6f,
+            new Color(0.78f, 0.9f, 1f, 1f), -0.12f, -18f);
+        AddFloorMoodVolume(root, "B3 Deep Basement Atmosphere", 16.8f,
+            new Color(0.78f, 0.86f, 0.82f, 1f), -0.34f, -24f);
+
         // A visible vertical core at the atrium edge makes each floor read as
         // part of one continuous building rather than disconnected arenas.
         for (int floor = 0; floor < 5; floor++)
@@ -401,6 +406,34 @@ public static class SilencePrototypeBootstrap
 
         CreateVisualBlock("Bedside cabinet", floorPosition + Vector3.up * 0.42f + right * 0.95f,
             new Vector3(0.52f, 0.82f, 0.58f), frame, root).transform.rotation = rotation;
+    }
+
+    private static void AddFloorMoodVolume(Transform root, string name, float floorY,
+        Color tint, float exposure, float saturation)
+    {
+        var volumeObject = new GameObject(name);
+        volumeObject.transform.SetParent(root);
+        volumeObject.transform.position = new Vector3(0f, floorY + 2.1f, 0f);
+
+        var bounds = volumeObject.AddComponent<BoxCollider>();
+        bounds.isTrigger = true;
+        bounds.size = new Vector3(24f, 4.2f, 24f);
+
+        var volume = volumeObject.AddComponent<Volume>();
+        volume.isGlobal = false;
+        volume.priority = 1f;
+        volume.weight = 0.72f;
+        volume.blendDistance = 1.4f;
+
+        var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        volume.sharedProfile = profile;
+        var adjustments = profile.Add<ColorAdjustments>(true);
+        adjustments.colorFilter.overrideState = true;
+        adjustments.colorFilter.value = tint;
+        adjustments.postExposure.overrideState = true;
+        adjustments.postExposure.value = exposure;
+        adjustments.saturation.overrideState = true;
+        adjustments.saturation.value = saturation;
     }
 
     private static void AddHospitalLight(Vector3 position, float intensity, float range, Transform root, bool flicker = false)
