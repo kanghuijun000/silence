@@ -164,7 +164,8 @@ public static class SilencePrototypeBootstrap
             float t = (i + 0.5f) / steps - 0.5f;
             var tread = CreateBlock("Visual stair tread", center + new Vector3(t * run, t * rise + 0.067f, 0),
                 new Vector3(Mathf.Abs(run) / steps + 0.08f, 0.18f, width), treadMat, root);
-            Object.Destroy(tread.GetComponent<Collider>());
+            var treadCollider = tread.GetComponent<Collider>();
+            if (treadCollider != null) treadCollider.enabled = false;
         }
 
         // Continuous handrails follow the same rise/run as the ramp. Vertical
