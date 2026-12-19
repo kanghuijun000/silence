@@ -330,7 +330,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
                                   !SilencePrototypeObjectives.PowerRestored && floor == 2;
         objectiveDot.gameObject.SetActive(showCardObjective || showPowerObjective);
         if (showCardObjective)
-            UpdateMapDot(objectiveDot.rectTransform, new Vector3(-9.5f, 12.6f, -9.5f));
+            UpdateMapDot(objectiveDot.rectTransform, new Vector3(0f, 12.6f, -9.5f));
         else if (showPowerObjective)
             UpdateMapDot(objectiveDot.rectTransform, new Vector3(0f, 8.4f, -8.5f));
 
