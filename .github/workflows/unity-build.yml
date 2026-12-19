@@ -60,6 +60,7 @@ jobs:
             console.error('::error::UNITY_LICENSE does not contain the DeveloperData field required by game-ci/unity-builder@v4.');
             process.exit(1);
           }
+          console.log('GameCI v4 DeveloperData base64 payload length:', end - start);
           const decoded = Buffer.from(license.slice(start, end), 'base64').toString('binary');
           const serial = decoded.slice(4);
           const validFormat = /^[A-Z0-9]{2}(?:-[A-Z0-9]{4}){5}$/.test(serial);
