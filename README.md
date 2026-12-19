@@ -6,7 +6,7 @@
 - 신규 개발 브랜치: `rebuild/unity-urp`
 - 1차 목표 플랫폼: Windows PC + Android
 - 렌더링: Universal Render Pipeline (URP)
-- Unity 기준: Unity 6 계열
+- Unity 기준: Unity 6.0.33f1
 
 ## 개발 원칙
 
@@ -28,6 +28,7 @@
 - 5회 충전/5초 탐지 감지기, 충전 지점, 탐지 시 미니맵 괴물 표시
 - 모바일 이동 조이스틱 안내, 시점 터치, 달리기 토글, 현재 층 표시
 - URP 에셋 자동 생성 및 Graphics/Quality 파이프라인 설정 스크립트
+- 무료 병원/괴물 에셋을 Resources 경로로 연결할 수 있는 교체 지점(에셋 미수입 시 절차적 대체물 사용)
 - 시작 씬과 Windows/Android 빌드 진입점
 - GitHub Actions Windows/Android 빌드 워크플로
 
@@ -45,4 +46,5 @@ Windows와 Android 빌드 workflow가 추가되었습니다. 중복 실행을 �
 
 GitHub 소스 파일 생성과 정적 검토는 진행 중입니다. 이전 CI 실행은 Unity 라이선스 secret이 비어 있어 빌드 단계에서 중단된 것을 로그로 확인했습니다. Unity Editor에서 실제 C# 컴파일, 씬 실행, 계단 왕복, AI 추적, Windows 실행 및 Android APK 설치 검증은 아직 통과하지 않았습니다. 테스트 결과가 확인되기 전에는 실행 성공으로 표시하지 않습니다.
 
-설계 및 테스트 기준: [Docs/REDEVELOPMENT_PLAN.md](Docs/REDEVELOPMENT_PLAN.md)
+설계 및 테스트 기준: [Docs/REDEVELOPMENT_PLAN.md](Docs/REDEVELOPMENT_PLAN.md)  
+외부 에셋 준비 및 연결: [Docs/ASSET_INTEGRATION.md](Docs/ASSET_INTEGRATION.md)
