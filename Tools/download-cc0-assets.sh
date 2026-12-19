@@ -21,8 +21,10 @@ download_asset() {
       "$BASE_URL$relative" -o "$destination"; then
     local bytes
     bytes="$(wc -c < "$destination")"
-    if [ "$bytes" -lt 100000 ]; then
-      echo "::warning::$name download was unexpectedly small ($bytes bytes)"
+    local magic
+    magic="$(head -c 4 "$destination")"
+    if [ "$bytes" -lt 100000 ] || [ "$magic" != "glTF" ]; then
+      echo "::warning::$name did not pass GLB header/size validation"
       rm -f "$destination"
       FAILED=$((FAILED + 1))
     else
