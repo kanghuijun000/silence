@@ -708,6 +708,7 @@ public static class SilencePrototypeBootstrap
         light.intensity = Application.isMobilePlatform ? 0.62f : 0.75f;
         light.shadows = Application.isMobilePlatform ? LightShadows.None : LightShadows.Soft;
 
+        RenderSettings.ambientMode = AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(0.22f, 0.24f, 0.27f);
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(0.12f, 0.14f, 0.16f);
