@@ -544,7 +544,7 @@ public static class SilencePrototypeBootstrap
         doorObstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
         doorObstacle.size = Vector3.one;
         doorObstacle.carving = true;
-        CreateVisualBlock("Exit status light", new Vector3(0f, floorY + 3.65f, -8.5f),
+        var exitStatusLight = CreateVisualBlock("Exit status light", new Vector3(0f, floorY + 3.65f, -8.5f),
             new Vector3(0.42f, 0.12f, 0.18f), indicatorMaterial, root);
 
         var trigger = new GameObject("B3 Exit Trigger");
@@ -554,6 +554,7 @@ public static class SilencePrototypeBootstrap
         triggerCollider.size = new Vector3(2.5f, 2.1f, 1.8f);
         var exit = trigger.AddComponent<SilencePrototypeExit>();
         exit.SetDoorPanel(door.transform);
+        exit.SetStatusLight(exitStatusLight.GetComponent<Renderer>());
     }
 
     private static void BuildObjectiveObjects(Transform root)
