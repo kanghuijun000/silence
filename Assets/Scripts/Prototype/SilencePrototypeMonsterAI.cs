@@ -57,6 +57,19 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         new Vector3(0f, 0f, -2.2f)
     };
 
+    private static readonly Vector3[] ReachabilityOffsets =
+    {
+        Vector3.zero,
+        new Vector3(1.5f, 0f, 0f),
+        new Vector3(-1.5f, 0f, 0f),
+        new Vector3(0f, 0f, 1.5f),
+        new Vector3(0f, 0f, -1.5f),
+        new Vector3(3f, 0f, 0f),
+        new Vector3(-3f, 0f, 0f),
+        new Vector3(0f, 0f, 3f),
+        new Vector3(0f, 0f, -3f)
+    };
+
     public Vector3 WorldPosition => transform.position;
     public MonsterState State => state;
     public float Excitement { get; private set; }
@@ -237,22 +250,9 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     private bool TryFindReachableDestination(Vector3 requested, out Vector3 result)
     {
         result = transform.position;
-        Vector3[] offsets =
+        for (int i = 0; i < ReachabilityOffsets.Length; i++)
         {
-            Vector3.zero,
-            new Vector3(1.5f, 0f, 0f),
-            new Vector3(-1.5f, 0f, 0f),
-            new Vector3(0f, 0f, 1.5f),
-            new Vector3(0f, 0f, -1.5f),
-            new Vector3(3f, 0f, 0f),
-            new Vector3(-3f, 0f, 0f),
-            new Vector3(0f, 0f, 3f),
-            new Vector3(0f, 0f, -3f)
-        };
-
-        for (int i = 0; i < offsets.Length; i++)
-        {
-            Vector3 candidate = requested + offsets[i];
+            Vector3 candidate = requested + ReachabilityOffsets[i];
             if (!NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, agent.areaMask))
                 continue;
 
