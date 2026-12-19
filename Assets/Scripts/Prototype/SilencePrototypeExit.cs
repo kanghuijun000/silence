@@ -55,7 +55,7 @@ public static class SilencePrototypeGameState
 
     public static void MarkEscaped()
     {
-        if (HasBeenCaught) return;
+        if (HasBeenCaught || !SilencePrototypeObjectives.CanEscape) return;
         HasEscaped = true;
         IsPaused = false;
         Time.timeScale = 1f;
@@ -87,6 +87,18 @@ public sealed class SilencePrototypeExit : MonoBehaviour
     public static bool HasEscaped => SilencePrototypeGameState.HasEscaped;
     public static bool HasBeenCaught => SilencePrototypeGameState.HasBeenCaught;
 
+    private Transform doorPanel;
+    private Vector3 doorClosedPosition;
+    private bool doorOpening;
+    private float doorOpenStartedAt;
+
+    public void SetDoorPanel(Transform panel)
+    {
+        doorPanel = panel;
+        if (doorPanel != null)
+            doorClosedPosition = doorPanel.localPosition;
+    }
+
     private void Awake()
     {
         GetComponent<BoxCollider>().isTrigger = true;
@@ -96,9 +108,31 @@ public sealed class SilencePrototypeExit : MonoBehaviour
         body.useGravity = false;
     }
 
+    private void Update()
+    {
+        if (!SilencePrototypeObjectives.CanEscape || doorPanel == null) return;
+
+        if (!doorOpening)
+        {
+            doorOpening = true;
+            doorOpenStartedAt = Time.time;
+        }
+
+        float progress = Mathf.Clamp01((Time.time - doorOpenStartedAt) / 1.6f);
+        float eased = Mathf.SmoothStep(0f, 1f, progress);
+        doorPanel.localPosition = doorClosedPosition + Vector3.up * (3.2f * eased);
+    }
+
     private void OnTriggerEnter(Collider other)
     {
-        if (other.GetComponent<CharacterController>() != null)
-            SilencePrototypeGameState.MarkEscaped();
+        if (other.GetComponent<CharacterController>() == null) return;
+
+        if (!SilencePrototypeObjectives.CanEscape)
+        {
+            SilencePrototypeObjectives.SetMessage("출입 카드와 전력을 확보해야 합니다.");
+            return;
+        }
+
+        SilencePrototypeGameState.MarkEscaped();
     }
 }
