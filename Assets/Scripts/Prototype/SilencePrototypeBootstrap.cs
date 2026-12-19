@@ -18,6 +18,7 @@ public static class SilencePrototypeBootstrap
         BuildNavigation(root.transform);
         GameObject player = BuildPlayer(root.transform);
         BuildMonster(root.transform, player.transform);
+        BuildExit(root.transform);
         BuildLighting(root.transform);
     }
 
@@ -101,6 +102,7 @@ public static class SilencePrototypeBootstrap
         cameraObject.AddComponent<Camera>();
         cameraObject.AddComponent<AudioListener>();
         player.AddComponent<SilencePrototypePlayerController>();
+        player.AddComponent<SilencePrototypeSensor>();
         return player;
     }
 
@@ -122,6 +124,17 @@ public static class SilencePrototypeBootstrap
         agent.acceleration = 9f;
         agent.stoppingDistance = 1.6f;
         monster.AddComponent<SilencePrototypeMonsterAI>().SetTarget(target);
+    }
+
+    private static void BuildExit(Transform root)
+    {
+        var exit = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        exit.name = "Escape Zone - Prototype";
+        exit.transform.SetParent(root);
+        exit.transform.position = new Vector3(0, 9.1f, -8.5f);
+        exit.transform.localScale = new Vector3(2f, 0.35f, 2f);
+        exit.GetComponent<Renderer>().sharedMaterial = MakeMaterial(new Color(0.12f, 0.28f, 0.18f), 0.55f);
+        exit.AddComponent<SilencePrototypeExit>();
     }
 
     private static void BuildLighting(Transform root)
