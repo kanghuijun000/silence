@@ -20,6 +20,10 @@ public sealed class SilencePrototypeRechargeStation : MonoBehaviour
     private void Awake()
     {
         GetComponent<BoxCollider>().isTrigger = true;
+        var body = GetComponent<Rigidbody>();
+        if (body == null) body = gameObject.AddComponent<Rigidbody>();
+        body.isKinematic = true;
+        body.useGravity = false;
     }
 
     private void OnTriggerEnter(Collider other)
