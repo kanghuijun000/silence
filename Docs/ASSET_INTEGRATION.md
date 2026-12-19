@@ -1,5 +1,31 @@
 # SILENCE 외부 에셋 연결 가이드
 
+## 자동으로 준비되는 CC0 환경 모델
+
+기존 프로젝트의 `environment-assets.js`에 CC0로 명시된 Tevy.dev GLB 모델을 새 Unity 프로젝트에서도 사용하도록 연결했다.
+
+- Unity glTFast 패키지로 GLB를 Unity GameObject 에셋으로 임포트
+- Unity Editor를 처음 열면 누락 모델 다운로드를 한 번 자동 시도
+- 수동 재시도 메뉴: `SILENCE → Assets → Download CC0 Environment Models`
+- GitHub Actions 빌드에서도 `Tools/download-cc0-assets.sh`가 빌드 전에 모델을 준비
+- GLB 원본은 Git에서 제외되며, Resources에 없거나 다운로드에 실패하면 절차적 대체물을 사용
+
+자동으로 받는 모델은 병원 병동/수술실, 들것, 휠체어, IV 스탠드, 의료 카트, 프라이버시 스크린, 공장 홀, CNC 장비, 산업용 로봇 팔, 증기 배관, 하수 터널, 서버실이다. 모델 파일은 다음 경로 아래에 배치된다.
+
+`Assets/Resources/Silence/Environment/` 및 `Assets/Resources/Silence/Props/`
+
+원본 저장소 코드가 이 GLB들을 CC0로 표시했지만, 공개 배포 전에는 각 모델 원본 페이지의 현재 라이선스와 재배포 조건을 다시 확인한다.
+
+## 아직 필요한 괴물 모델
+
+괴물은 아직 임시 캡슐이다. 리깅된 모델을 연결할 경로는 아래와 같다.
+
+`Assets/Resources/Silence/Characters/Monster.prefab`
+
+무료 후보는 [Creep Horror Creature](https://assetstore.unity.com/packages/3d/characters/creatures/creep-horror-creature-244853)다. Asset Store에서 직접 가져와 Animator Controller를 연결해야 한다. Animator에는 `Speed` / `MoveSpeed` / `MotionSpeed` 중 하나의 Float 파라미터와 선택적으로 `IsChasing` Bool 파라미터를 둔다. NavMeshAgent가 이동을 담당하므로 Apply Root Motion은 끈다.
+
+---
+
 이 문서는 최종 3D 에셋을 절차적 임시 오브젝트와 교체하기 위한 기준이다.
 
 ## 현재 연결 방식
