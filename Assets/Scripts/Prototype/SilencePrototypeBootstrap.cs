@@ -112,13 +112,13 @@ public static class SilencePrototypeBootstrap
             new Vector3(6f, 4.2f, 0.2f), material, root);
 
         CreateBlock("Ward east partition A", new Vector3(6.2f, centerY, -3.25f),
-            new Vector3(0.2f, 3.5f, 0.2f), material, root);
+            new Vector3(0.2f, 4.2f, 3.5f), material, root);
         CreateBlock("Ward east partition B", new Vector3(6.2f, centerY, 3.25f),
-            new Vector3(0.2f, 3.5f, 0.2f), material, root);
+            new Vector3(0.2f, 4.2f, 3.5f), material, root);
         CreateBlock("Ward west partition A", new Vector3(-6.2f, centerY, -3.25f),
-            new Vector3(0.2f, 3.5f, 0.2f), material, root);
+            new Vector3(0.2f, 4.2f, 3.5f), material, root);
         CreateBlock("Ward west partition B", new Vector3(-6.2f, centerY, 3.25f),
-            new Vector3(0.2f, 3.5f, 0.2f), material, root);
+            new Vector3(0.2f, 4.2f, 3.5f), material, root);
 
         // The south opening is aligned with the full continuous stair run.
         CreateBlock("Ward south partition", new Vector3(4.375f, centerY, -6.2f),
