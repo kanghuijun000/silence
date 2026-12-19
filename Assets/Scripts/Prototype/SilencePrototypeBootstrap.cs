@@ -26,6 +26,7 @@ public static class SilencePrototypeBootstrap
         BuildExit(root.transform);
         BuildRechargeStations(root.transform);
         BuildLighting(root.transform);
+        SilencePrototypeAudio.Initialize(root.transform);
     }
 
 
