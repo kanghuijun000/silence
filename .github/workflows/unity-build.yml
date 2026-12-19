@@ -30,7 +30,7 @@ jobs:
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         with:
-          unityVersion: 6000.0.0f1
+          unityVersion: 6000.0.33f1
           targetPlatform: ${{ matrix.targetPlatform }}
           buildName: SILENCE
           buildsPath: builds
