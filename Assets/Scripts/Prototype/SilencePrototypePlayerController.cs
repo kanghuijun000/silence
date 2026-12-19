@@ -91,11 +91,15 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
     private void EmitFootstepNoise()
     {
         if (!IsMoving || !controller.isGrounded || Time.time < nextFootstepNoise) return;
-        nextFootstepNoise = Time.time + (CurrentFloorIndex == 3
+        bool flooded = CurrentFloorIndex == 3;
+        nextFootstepNoise = Time.time + (flooded
             ? (IsRunning ? 0.46f : 0.9f)
             : (IsRunning ? 0.34f : 0.72f));
-        SilencePrototypeNoise.Emit(transform.position, IsRunning ? 13f : 6f);
-        SilencePrototypeAudio.PlayFootstep(IsRunning, CurrentFloorIndex == 3);
+        float noiseRadius = flooded
+            ? (IsRunning ? 15f : 8f)
+            : (IsRunning ? 13f : 6f);
+        SilencePrototypeNoise.Emit(transform.position, noiseRadius);
+        SilencePrototypeAudio.PlayFootstep(IsRunning, flooded);
     }
 
     private Vector2 ReadTouchMove()
