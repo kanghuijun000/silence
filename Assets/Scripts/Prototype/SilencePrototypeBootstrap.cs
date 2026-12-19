@@ -1,0 +1,129 @@
+using UnityEngine;
+
+/// <summary>
+/// Creates a disposable greybox test space when the Unity project is first opened.
+/// This is a locomotion/visibility prototype, not final level art.
+/// </summary>
+public static class SilencePrototypeBootstrap
+{
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void CreatePrototype()
+    {
+        if (Object.FindFirstObjectByType<SilencePrototypeBootstrapMarker>() != null) return;
+
+        var root = new GameObject("SILENCE_PROTOTYPE_RUNTIME");
+        root.AddComponent<SilencePrototypeBootstrapMarker>();
+        BuildAtrium(root.transform);
+        BuildPlayer(root.transform);
+        BuildLighting(root.transform);
+    }
+
+    private static void BuildAtrium(Transform root)
+    {
+        var concrete = MakeMaterial(new Color(0.25f, 0.27f, 0.28f), 0.82f);
+        var dark = MakeMaterial(new Color(0.075f, 0.085f, 0.09f), 0.92f);
+        var rail = MakeMaterial(new Color(0.16f, 0.18f, 0.19f), 0.65f);
+
+        // Four floor wings leave a real central void on every level.
+        for (int floor = 0; floor < 3; floor++)
+        {
+            float y = floor * 4.2f;
+            CreateBlock("North floor", new Vector3(0, y - 0.25f, 8.5f), new Vector3(22, 0.5f, 7), concrete, root);
+            CreateBlock("South floor", new Vector3(0, y - 0.25f, -8.5f), new Vector3(22, 0.5f, 7), concrete, root);
+            CreateBlock("East floor", new Vector3(8.5f, y - 0.25f, 0), new Vector3(7, 0.5f, 10), concrete, root);
+            CreateBlock("West floor", new Vector3(-8.5f, y - 0.25f, 0), new Vector3(7, 0.5f, 10), concrete, root);
+
+            // Low perimeter rails and atrium guard rails.
+            CreateBlock("Atrium guard north", new Vector3(0, y + 0.55f, 4.9f), new Vector3(8, 1.1f, 0.16f), rail, root);
+            CreateBlock("Atrium guard south", new Vector3(0, y + 0.55f, -4.9f), new Vector3(8, 1.1f, 0.16f), rail, root);
+            CreateBlock("Atrium guard east", new Vector3(4.9f, y + 0.55f, 0), new Vector3(0.16f, 1.1f, 9.8f), rail, root);
+            CreateBlock("Atrium guard west", new Vector3(-4.9f, y + 0.55f, 0), new Vector3(0.16f, 1.1f, 9.8f), rail, root);
+        }
+
+        // Continuous walkable ramp collision. Visible treads sit above it.
+        BuildRamp(new Vector3(-10.5f, 2.0f, -7.0f), 8.5f, 4.2f, 2.8f, concrete, dark, root);
+        BuildRamp(new Vector3(-10.5f, 6.2f, -3.5f), -8.5f, 4.2f, 2.8f, concrete, dark, root);
+
+        // Simple structural columns help judge scale and sight lines.
+        for (int floor = 0; floor < 3; floor++)
+        {
+            float y = floor * 4.2f + 1.8f;
+            foreach (float x in new[] { -11f, 11f })
+            foreach (float z in new[] { -11f, 11f })
+                CreateBlock("Structural column", new Vector3(x, y, z), new Vector3(0.65f, 3.6f, 0.65f), dark, root);
+        }
+    }
+
+    private static void BuildRamp(Vector3 center, float run, float rise, float width, Material rampMat, Material treadMat, Transform root)
+    {
+        float length = Mathf.Sqrt(run * run + rise * rise);
+        float angle = Mathf.Atan2(rise, run) * Mathf.Rad2Deg;
+        var ramp = CreateBlock("Continuous ramp collision", center, new Vector3(length, 0.35f, width), rampMat, root);
+        ramp.transform.rotation = Quaternion.Euler(0, 0, -angle);
+
+        int steps = 18;
+        for (int i = 0; i < steps; i++)
+        {
+            float t = (i + 0.5f) / steps - 0.5f;
+            var tread = CreateBlock("Visual stair tread", center + new Vector3(t * run, t * rise + 0.22f, 0),
+                new Vector3(Mathf.Abs(run) / steps + 0.08f, 0.18f, width), treadMat, root);
+        }
+    }
+
+    private static void BuildPlayer(Transform root)
+    {
+        var player = new GameObject("Player");
+        player.transform.SetParent(root);
+        player.transform.position = new Vector3(0, 0.2f, -1.5f);
+        var controller = player.AddComponent<CharacterController>();
+        controller.height = 1.8f;
+        controller.radius = 0.32f;
+        controller.center = new Vector3(0, 0.9f, 0);
+        var cameraObject = new GameObject("Player Camera");
+        cameraObject.transform.SetParent(player.transform);
+        cameraObject.transform.localPosition = new Vector3(0, 1.55f, 0);
+        cameraObject.tag = "MainCamera";
+        cameraObject.AddComponent<Camera>();
+        cameraObject.AddComponent<AudioListener>();
+        player.AddComponent<SilencePrototypePlayerController>();
+    }
+
+    private static void BuildLighting(Transform root)
+    {
+        var lightObject = new GameObject("Prototype Key Light");
+        lightObject.transform.SetParent(root);
+        lightObject.transform.rotation = Quaternion.Euler(48, -32, 0);
+        var light = lightObject.AddComponent<Light>();
+        light.type = LightType.Directional;
+        light.intensity = 0.75f;
+        light.shadows = LightShadows.Soft;
+
+        RenderSettings.ambientLight = new Color(0.22f, 0.24f, 0.27f);
+        RenderSettings.fog = true;
+        RenderSettings.fogColor = new Color(0.12f, 0.14f, 0.16f);
+        RenderSettings.fogDensity = 0.012f;
+    }
+
+    private static GameObject CreateBlock(string name, Vector3 position, Vector3 scale, Material material, Transform parent)
+    {
+        var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        block.name = name;
+        block.transform.SetParent(parent);
+        block.transform.position = position;
+        block.transform.localScale = scale;
+        block.GetComponent<Renderer>().sharedMaterial = material;
+        return block;
+    }
+
+    private static Material MakeMaterial(Color color, float smoothness)
+    {
+        var shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        var material = new Material(shader);
+        material.color = color;
+        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 1f - smoothness);
+        return material;
+    }
+}
+
+public sealed class SilencePrototypeBootstrapMarker : MonoBehaviour { }
