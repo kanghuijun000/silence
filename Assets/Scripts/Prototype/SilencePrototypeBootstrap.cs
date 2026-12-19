@@ -213,14 +213,14 @@ public static class SilencePrototypeBootstrap
 
             // Enclose each level as a hospital floor while leaving the central
             // atrium completely open between floors.
-            CreateVisualBlock("Hospital outer north wall", new Vector3(0, y + 2.1f, 12f),
-                new Vector3(22f, 4.2f, 0.28f), wallMaterial, root);
-            CreateVisualBlock("Hospital outer south wall", new Vector3(0, y + 2.1f, -12f),
-                new Vector3(22f, 4.2f, 0.28f), wallMaterial, root);
-            CreateVisualBlock("Hospital outer east wall", new Vector3(12f, y + 2.1f, 0),
-                new Vector3(0.28f, 4.2f, 24f), wallMaterial, root);
-            CreateVisualBlock("Hospital outer west wall", new Vector3(-12f, y + 2.1f, 0),
-                new Vector3(0.28f, 4.2f, 24f), wallMaterial, root);
+            CreateVisualBlock("Hospital outer north wall finish", new Vector3(0, y + 2.1f, 11.82f),
+                new Vector3(22f, 4.2f, 0.06f), wallMaterial, root);
+            CreateVisualBlock("Hospital outer south wall finish", new Vector3(0, y + 2.1f, -11.82f),
+                new Vector3(22f, 4.2f, 0.06f), wallMaterial, root);
+            CreateVisualBlock("Hospital outer east wall finish", new Vector3(11.82f, y + 2.1f, 0),
+                new Vector3(0.06f, 4.2f, 24f), wallMaterial, root);
+            CreateVisualBlock("Hospital outer west wall finish", new Vector3(-11.82f, y + 2.1f, 0),
+                new Vector3(0.06f, 4.2f, 24f), wallMaterial, root);
 
             // Dark wall protection strips and repeated ceiling fixtures establish
             // a recognizable institutional scale without adding NavMesh blockers.
