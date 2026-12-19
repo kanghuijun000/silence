@@ -85,6 +85,13 @@ public static class SilenceProjectSetup
 
         ConfigureLegacyInputHandling();
 
+        PlayerSettings.colorSpace = ColorSpace.Linear;
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+        PlayerSettings.allowedAutorotateToPortrait = false;
+        PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+        PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+        PlayerSettings.allowedAutorotateToLandscapeRight = true;
+
         GraphicsSettings.defaultRenderPipeline = pipeline;
         QualitySettings.renderPipeline = pipeline;
         PlayerSettings.companyName = "Silence Project";
