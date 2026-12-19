@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Responsive UGUI HUD for PC and Android. Gameplay state remains owned by the
@@ -30,6 +31,13 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
     private Image exitDot;
     private Button sensorButton;
     private Button runButton;
+    private Button pauseButton;
+    private Button startButton;
+    private Button resumeButton;
+    private Button pauseRestartButton;
+    private Button endRestartButton;
+    private RectTransform startPanel;
+    private RectTransform pausePanel;
     private Text sensorButtonText;
     private Text runButtonText;
     private RectTransform mapRect;
@@ -67,6 +75,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         BuildTopLeft();
         BuildMap();
         BuildBottomPanels();
+        BuildStartPausePanels();
         BuildEndPanel();
     }
 
@@ -88,6 +97,12 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         batteryText = CreateText(panel, "감지기 5 / 5", 20, FontStyle.Normal, TextAnchor.MiddleRight,
             new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-18f, -8f),
             new Vector2(190f, 42f), new Color(0.82f, 0.88f, 0.88f, 1f));
+
+        pauseButton = CreateButton(panel, "Pause Button", "Ⅱ",
+            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-54f, -28f),
+            new Vector2(54f, 42f), new Color(0.18f, 0.22f, 0.24f, 0.98f), out _);
+        pauseButton.onClick.AddListener(SilencePrototypeGameState.PauseGame);
+        pauseButton.gameObject.SetActive(Application.isMobilePlatform);
     }
 
     private void BuildMap()
@@ -161,21 +176,82 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(740f, 54f), new Color(0.92f, 0.94f, 0.9f, 1f));
     }
 
+
+    private void BuildStartPausePanels()
+    {
+        startPanel = CreatePanel(canvas.transform, "Start Screen",
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            new Vector2(760f, 430f), Vector2.zero,
+            new Color(0.008f, 0.018f, 0.025f, 0.97f));
+        CreateText(startPanel, "Start Title", 58, FontStyle.Bold, TextAnchor.MiddleCenter,
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -76f),
+            new Vector2(-60f, 90f), new Color(0.9f, 0.95f, 0.93f, 1f)).text = "SILENCE";
+        CreateText(startPanel, "Start Subtitle", 21, FontStyle.Bold, TextAnchor.MiddleCenter,
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -142f),
+            new Vector2(-80f, 38f), new Color(0.52f, 0.78f, 0.8f, 1f)).text = "THE FACILITY IS LISTENING";
+        CreateText(startPanel, "Start Instructions", 20, FontStyle.Normal, TextAnchor.MiddleCenter,
+            new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, -8f),
+            new Vector2(-90f, 100f), new Color(0.76f, 0.83f, 0.84f, 1f)).text =
+            Application.isMobilePlatform
+                ? "왼쪽 화면을 드래그해 이동하고 오른쪽을 드래그해 시점을 조절하세요.\n달리기는 스태미나를 소모합니다. 감지기는 제한된 횟수만 사용할 수 있습니다."
+                : "WASD 이동 · 마우스 시점 · Shift 달리기 · E 감지기 · Esc 일시정지\n달리기는 스태미나를 소모합니다. 감지기는 제한된 횟수만 사용할 수 있습니다.";
+        startButton = CreateButton(startPanel, "Start Button", "게임 시작",
+            new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 54f),
+            new Vector2(280f, 66f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
+        startButton.onClick.AddListener(SilencePrototypeGameState.StartGame);
+
+        pausePanel = CreatePanel(canvas.transform, "Pause Screen",
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            new Vector2(600f, 300f), Vector2.zero,
+            new Color(0.008f, 0.018f, 0.025f, 0.97f));
+        CreateText(pausePanel, "Pause Title", 42, FontStyle.Bold, TextAnchor.MiddleCenter,
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -58f),
+            new Vector2(-50f, 70f), new Color(0.9f, 0.95f, 0.93f, 1f)).text = "일시정지";
+        resumeButton = CreateButton(pausePanel, "Resume Button", "계속하기",
+            new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-145f, 62f),
+            new Vector2(240f, 60f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
+        resumeButton.onClick.AddListener(SilencePrototypeGameState.ResumeGame);
+        pauseRestartButton = CreateButton(pausePanel, "Pause Restart Button", "처음부터",
+            new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(145f, 62f),
+            new Vector2(240f, 60f), new Color(0.25f, 0.28f, 0.3f, 1f), out _);
+        pauseRestartButton.onClick.AddListener(RestartScene);
+
+        startPanel.gameObject.SetActive(true);
+        pausePanel.gameObject.SetActive(false);
+    }
+
+    private void RestartScene()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
     private void BuildEndPanel()
     {
         endPanel = CreatePanel(canvas.transform, "End Panel",
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(640f, 180f), Vector2.zero,
-            new Color(0.01f, 0.02f, 0.028f, 0.94f));
+            new Vector2(640f, 240f), Vector2.zero,
+            new Color(0.01f, 0.02f, 0.028f, 0.96f));
         endText = CreateText(endPanel, "End Message", 34, FontStyle.Bold, TextAnchor.MiddleCenter,
-            Vector2.zero, Vector2.one, new Vector2(24f, 20f),
-            new Vector2(-48f, -40f), new Color(0.92f, 0.95f, 0.92f, 1f));
+            new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 42f),
+            new Vector2(-48f, 80f), new Color(0.92f, 0.95f, 0.92f, 1f));
+        endRestartButton = CreateButton(endPanel, "End Restart Button", "다시 시작",
+            new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 48f),
+            new Vector2(250f, 60f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
+        endRestartButton.onClick.AddListener(RestartScene);
         endPanel.gameObject.SetActive(false);
     }
 
     private void Update()
     {
         if (!built || player == null || sensor == null) return;
+        if (Input.GetKeyDown(KeyCode.Escape) && SilencePrototypeGameState.HasStarted && !SilencePrototypeGameState.IsOver)
+            SilencePrototypeGameState.TogglePause();
+
+        startPanel.gameObject.SetActive(!SilencePrototypeGameState.HasStarted && !SilencePrototypeGameState.IsOver);
+        pausePanel.gameObject.SetActive(SilencePrototypeGameState.IsPaused);
+        pauseButton.gameObject.SetActive(Application.isMobilePlatform &&
+            SilencePrototypeGameState.HasStarted && !SilencePrototypeGameState.IsOver);
 
         int floor = Mathf.Clamp(player.CurrentFloorIndex, 0, FloorNames.Length - 1);
         floorText.text = FloorNames[floor];
@@ -212,11 +288,9 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         if (floor == 0)
             UpdateMapDot(exitDot.rectTransform, new Vector3(0f, 0f, -8.5f));
 
+        endPanel.gameObject.SetActive(SilencePrototypeGameState.IsOver);
         if (SilencePrototypeGameState.IsOver)
-        {
-            endPanel.gameObject.SetActive(true);
             endText.text = SilencePrototypeGameState.HasEscaped ? "탈출 성공" : "괴물에게 붙잡혔습니다";
-        }
     }
 
     private void UpdateMapDot(RectTransform dot, Vector3 worldPosition)
