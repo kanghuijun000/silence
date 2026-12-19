@@ -15,12 +15,14 @@ public static class SilencePrototypeBootstrap
         if (Object.FindFirstObjectByType<SilencePrototypeBootstrapMarker>() != null) return;
 
         SilencePrototypeGameState.Reset();
+        SilencePrototypeObjectives.Reset();
         ConfigurePlatformRuntime();
         var root = new GameObject("SILENCE_PROTOTYPE_RUNTIME");
         root.AddComponent<SilencePrototypeBootstrapMarker>();
         BuildAtrium(root.transform);
         BuildNavigation(root.transform);
         BuildHospitalDressing(root.transform);
+        BuildObjectiveObjects(root.transform);
         GameObject player = BuildPlayer(root.transform);
         BuildMonster(root.transform, player.transform);
         BuildExit(root.transform);
@@ -477,6 +479,7 @@ public static class SilencePrototypeBootstrap
         cameraObject.AddComponent<AudioListener>();
         player.AddComponent<SilencePrototypePlayerController>();
         player.AddComponent<SilencePrototypeSensor>();
+        player.AddComponent<SilencePrototypeInteraction>();
         return player;
     }
 
@@ -518,13 +521,60 @@ public static class SilencePrototypeBootstrap
 
     private static void BuildExit(Transform root)
     {
-        var exit = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        exit.name = "Escape Zone - Prototype";
-        exit.transform.SetParent(root);
-        exit.transform.position = new Vector3(0, 0.18f, -8.5f);
-        exit.transform.localScale = new Vector3(2f, 0.35f, 2f);
-        exit.GetComponent<Renderer>().sharedMaterial = MakeMaterial(new Color(0.12f, 0.28f, 0.18f), 0.55f);
-        exit.AddComponent<SilencePrototypeExit>();
+        const float floorY = 16.8f;
+        var frameMaterial = MakeMaterial(new Color(0.18f, 0.21f, 0.22f), 0.72f);
+        var lockedDoorMaterial = MakeMaterial(new Color(0.32f, 0.08f, 0.075f), 0.48f);
+        var indicatorMaterial = MakeMaterial(new Color(0.78f, 0.12f, 0.08f), 0.3f);
+
+        CreateVisualBlock("Exit frame left", new Vector3(-1.38f, floorY + 1.7f, -8.5f),
+            new Vector3(0.28f, 3.4f, 0.55f), frameMaterial, root);
+        CreateVisualBlock("Exit frame right", new Vector3(1.38f, floorY + 1.7f, -8.5f),
+            new Vector3(0.28f, 3.4f, 0.55f), frameMaterial, root);
+        CreateVisualBlock("Exit frame header", new Vector3(0f, floorY + 3.28f, -8.5f),
+            new Vector3(3.0f, 0.28f, 0.55f), frameMaterial, root);
+
+        var door = CreateBlock("B3 Exit Door", new Vector3(0f, floorY + 1.55f, -8.5f),
+            new Vector3(2.45f, 3.05f, 0.22f), lockedDoorMaterial, root);
+        CreateVisualBlock("Exit status light", new Vector3(0f, floorY + 3.65f, -8.5f),
+            new Vector3(0.42f, 0.12f, 0.18f), indicatorMaterial, root);
+
+        var trigger = new GameObject("B3 Exit Trigger");
+        trigger.transform.SetParent(root);
+        trigger.transform.position = new Vector3(0f, floorY + 0.95f, -7.1f);
+        var triggerCollider = trigger.AddComponent<BoxCollider>();
+        triggerCollider.size = new Vector3(2.5f, 2.1f, 1.8f);
+        var exit = trigger.AddComponent<SilencePrototypeExit>();
+        exit.SetDoorPanel(door.transform);
+    }
+
+    private static void BuildObjectiveObjects(Transform root)
+    {
+        var cardMaterial = MakeMaterial(new Color(0.12f, 0.58f, 0.78f), 0.22f);
+        var panelMaterial = MakeMaterial(new Color(0.42f, 0.12f, 0.09f), 0.42f);
+        var lightMaterial = MakeMaterial(new Color(0.95f, 0.22f, 0.12f), 0.2f);
+
+        var cardZone = new GameObject("B2 Access Card Interaction Zone");
+        cardZone.transform.SetParent(root);
+        cardZone.transform.position = new Vector3(-8.5f, 13.5f, 8.5f);
+        var cardCollider = cardZone.AddComponent<BoxCollider>();
+        cardCollider.size = new Vector3(2.6f, 2.2f, 2.6f);
+        var cardInteractable = cardZone.AddComponent<SilencePrototypeInteractable>();
+        cardInteractable.Configure(SilencePrototypeInteractable.InteractionType.AccessCard);
+        var cardVisual = CreateVisualBlock("Access Card", cardZone.transform.position + new Vector3(0f, -0.52f, 0f),
+            new Vector3(0.62f, 0.12f, 0.42f), cardMaterial, cardZone.transform);
+        cardVisual.transform.localRotation = Quaternion.Euler(0f, 18f, 0f);
+
+        var powerZone = new GameObject("B1 Power Panel Interaction Zone");
+        powerZone.transform.SetParent(root);
+        powerZone.transform.position = new Vector3(8.5f, 9.3f, 8.5f);
+        var powerCollider = powerZone.AddComponent<BoxCollider>();
+        powerCollider.size = new Vector3(2.8f, 2.3f, 2.5f);
+        var powerInteractable = powerZone.AddComponent<SilencePrototypeInteractable>();
+        powerInteractable.Configure(SilencePrototypeInteractable.InteractionType.PowerPanel);
+        CreateVisualBlock("Power Control Cabinet", powerZone.transform.position + new Vector3(0f, -0.05f, 0.75f),
+            new Vector3(1.05f, 1.55f, 0.34f), panelMaterial, powerZone.transform);
+        CreateVisualBlock("Power Panel Indicator", powerZone.transform.position + new Vector3(0f, 0.36f, 0.55f),
+            new Vector3(0.24f, 0.18f, 0.08f), lightMaterial, powerZone.transform);
     }
 
     private static void BuildRechargeStations(Transform root)
