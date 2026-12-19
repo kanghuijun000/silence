@@ -28,6 +28,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     private float nextPathUpdate;
     private float lastSeenAt = -100f;
     private float searchEndsAt;
+    private float investigateEndsAt;
     private float nextSearchMoveAt;
     private float lastProgressAt;
     private Vector3 lastProgressPosition;
@@ -122,7 +123,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
             case MonsterState.Investigate:
                 Excitement = Mathf.MoveTowards(Excitement, 25f, 3f * Time.deltaTime);
                 MoveTo(investigatePosition);
-                if (HasArrived()) BeginSearch();
+                if (HasArrived() || Time.time >= investigateEndsAt) BeginSearch();
                 break;
             case MonsterState.Chase:
                 Excitement = Mathf.MoveTowards(Excitement, 100f, 34f * Time.deltaTime);
@@ -168,6 +169,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         if (Vector3.Distance(transform.position, position) > radius) return;
 
         investigatePosition = position;
+        investigateEndsAt = Time.time + 10f;
         state = MonsterState.Investigate;
         agent.isStopped = false;
         Excitement = Mathf.Clamp(Excitement + 18f, 0f, 100f);
