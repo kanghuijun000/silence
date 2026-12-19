@@ -117,7 +117,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
 
     private void Update()
     {
-        if (target == null || !agent.isOnNavMesh) return;
+        if (SilencePrototypeGameState.IsOver || target == null || !agent.isOnNavMesh) return;
 
         if (Time.time >= nextLocationPing)
         {
@@ -171,6 +171,13 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         }
 
         RecoverIfStuck();
+        if (Mathf.Abs(target.position.y - transform.position.y) <= 2.2f &&
+            Vector3.Distance(target.position, transform.position) <= 1.25f)
+        {
+            agent.isStopped = true;
+            SilencePrototypeGameState.MarkCaught();
+            return;
+        }
         UpdateAnimationParameters();
         RefreshVisualState();
     }
