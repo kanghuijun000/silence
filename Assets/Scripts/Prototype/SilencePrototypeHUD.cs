@@ -195,7 +195,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
                 : "WASD 이동 · 마우스 시점 · Shift 달리기 · E 감지기 · Esc 일시정지\n달리기는 스태미나를 소모합니다. 감지기는 제한된 횟수만 사용할 수 있습니다.";
         var startButton = CreateButton(startPanel, "Start Button", "게임 시작",
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 54f),
-            new Vector2(280f, 66f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
+            new Vector2(280f, 80f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
         startButton.onClick.AddListener(SilencePrototypeGameState.StartGame);
 
         pausePanel = CreatePanel(canvas.transform, "Pause Screen",
@@ -207,7 +207,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(-50f, 70f), new Color(0.9f, 0.95f, 0.93f, 1f)).text = "일시정지";
         var resumeButton = CreateButton(pausePanel, "Resume Button", "계속하기",
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-145f, 62f),
-            new Vector2(240f, 60f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
+            new Vector2(240f, 80f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
         resumeButton.onClick.AddListener(SilencePrototypeGameState.ResumeGame);
         var pauseRestartButton = CreateButton(pausePanel, "Pause Restart Button", "처음부터",
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(145f, 62f),
@@ -235,7 +235,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(-48f, 80f), new Color(0.92f, 0.95f, 0.92f, 1f));
         var endRestartButton = CreateButton(endPanel, "End Restart Button", "다시 시작",
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 48f),
-            new Vector2(250f, 60f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
+            new Vector2(250f, 80f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
         endRestartButton.onClick.AddListener(RestartScene);
         endPanel.gameObject.SetActive(false);
     }
