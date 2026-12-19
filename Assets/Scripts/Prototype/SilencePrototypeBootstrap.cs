@@ -725,6 +725,10 @@ public static class SilencePrototypeBootstrap
         vignette.rounded.overrideState = true;
         vignette.rounded.value = true;
 
+        var tonemapping = profile.Add<Tonemapping>(true);
+        tonemapping.mode.overrideState = true;
+        tonemapping.mode.value = TonemappingMode.ACES;
+
         var colorAdjustments = profile.Add<ColorAdjustments>(true);
         colorAdjustments.postExposure.overrideState = true;
         colorAdjustments.postExposure.value = -0.22f;
