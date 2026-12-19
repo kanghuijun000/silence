@@ -223,18 +223,35 @@ public static class SilencePrototypeBootstrap
                     new Vector3(3.1f, 1.05f, 1.0f), tile, root);
                 CreateVisualBlock("Nurses station monitor", new Vector3(8.0f, y + 1.45f, -1.65f),
                     new Vector3(0.72f, 0.58f, 0.12f), metal, root);
+                TryPlaceResource("Silence/Props/Wheelchair", "Imported wheelchair",
+                    new Vector3(-8.5f, y, 3.6f), Quaternion.Euler(0f, 25f, 0f), 0.48f, root);
+                TryPlaceResource("Silence/Props/IVStand", "Imported IV stand",
+                    new Vector3(8.8f, y, 6.2f), Quaternion.identity, 0.5f, root);
+                TryPlaceResource("Silence/Props/InstrumentTrolley", "Imported instrument trolley",
+                    new Vector3(8.5f, y, -8.4f), Quaternion.Euler(0f, 90f, 0f), 0.48f, root);
+                TryPlaceResource("Silence/Props/PrivacyScreen", "Imported privacy screen",
+                    new Vector3(-8.4f, y, 8.5f), Quaternion.identity, 0.42f, root);
             }
             else if (floor == 2)
             {
                 // Abandoned production floor.
-                CreateVisualBlock("Factory machine base", new Vector3(7.5f, y + 0.8f, 8.2f),
-                    new Vector3(2.6f, 1.6f, 2.4f), industrial, root);
-                CreateVisualBlock("Factory machine housing", new Vector3(7.5f, y + 2.0f, 8.2f),
-                    new Vector3(2.0f, 1.0f, 1.8f), metal, root);
+                bool hasCnc = TryPlaceResource("Silence/Props/CNCMachine", "Imported CNC machine",
+                    new Vector3(7.5f, y, 8.2f), Quaternion.identity, 0.42f, root);
+                if (!hasCnc)
+                {
+                    CreateVisualBlock("Factory machine base", new Vector3(7.5f, y + 0.8f, 8.2f),
+                        new Vector3(2.6f, 1.6f, 2.4f), industrial, root);
+                    CreateVisualBlock("Factory machine housing", new Vector3(7.5f, y + 2.0f, 8.2f),
+                        new Vector3(2.0f, 1.0f, 1.8f), metal, root);
+                }
+                TryPlaceResource("Silence/Props/RobotArm", "Imported industrial robot arm",
+                    new Vector3(-8.5f, y, 8.2f), Quaternion.Euler(0f, 90f, 0f), 0.42f, root);
                 CreateVisualBlock("Industrial control console", new Vector3(9.2f, y + 0.85f, -7.8f),
                     new Vector3(1.5f, 1.7f, 0.65f), accentMaterial, root);
-                CreateVisualBlock("Overhead industrial pipe", new Vector3(-7.8f, y + 3.55f, 8.0f),
-                    new Vector3(0.35f, 0.35f, 7.0f), metal, root);
+                if (!TryPlaceResource("Silence/Props/SteamPipeRun", "Imported steam pipe run",
+                    new Vector3(-7.8f, y + 2.8f, 8.0f), Quaternion.identity, 0.42f, root))
+                    CreateVisualBlock("Overhead industrial pipe", new Vector3(-7.8f, y + 3.55f, 8.0f),
+                        new Vector3(0.35f, 0.35f, 7.0f), metal, root);
                 CreateVisualBlock("Factory storage rack", new Vector3(-8.5f, y + 1.5f, -8.0f),
                     new Vector3(2.8f, 3.0f, 0.55f), industrial, root);
             }
@@ -249,6 +266,8 @@ public static class SilencePrototypeBootstrap
                     new Vector3(0.18f, 0.18f, 8.0f), metal, root);
                 CreateVisualBlock("Water control valve", new Vector3(-8.5f, y + 0.9f, 8.2f),
                     new Vector3(1.1f, 1.8f, 0.8f), accentMaterial, root);
+                TryPlaceResource("Silence/Environment/SewerStraight", "Imported sewer tunnel section",
+                    new Vector3(8.5f, y, 0f), Quaternion.Euler(0f, 90f, 0f), 0.38f, root);
             }
             else
             {
@@ -265,6 +284,8 @@ public static class SilencePrototypeBootstrap
                     new Vector3(1.6f, 3.0f, 0.8f), industrial, root);
                 CreateVisualBlock("Cable tray", new Vector3(0f, y + 3.72f, 8.5f),
                     new Vector3(18f, 0.16f, 0.42f), metal, root);
+                TryPlaceResource("Silence/Environment/ServerRoom", "Imported server room module",
+                    new Vector3(0f, y, 8.5f), Quaternion.identity, 0.28f, root);
             }
 
             // A red emergency indicator anchors each level visually.
@@ -352,6 +373,21 @@ public static class SilencePrototypeBootstrap
         light.range = mobile ? range * 0.82f : range;
         light.shadows = LightShadows.None;
         if (flicker && !mobile) lightObject.AddComponent<SilencePrototypeLightFlicker>();
+    }
+
+
+    private static bool TryPlaceResource(string resourcePath, string objectName,
+        Vector3 position, Quaternion rotation, float uniformScale, Transform parent)
+    {
+        GameObject prefab = Resources.Load<GameObject>(resourcePath);
+        if (prefab == null) return false;
+
+        var instance = Object.Instantiate(prefab, parent);
+        instance.name = objectName;
+        instance.transform.position = position;
+        instance.transform.rotation = rotation;
+        instance.transform.localScale = Vector3.one * uniformScale;
+        return true;
     }
 
     private static GameObject CreateVisualBlock(string name, Vector3 position, Vector3 scale,
