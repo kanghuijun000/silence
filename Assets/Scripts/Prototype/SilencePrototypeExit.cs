@@ -88,6 +88,8 @@ public sealed class SilencePrototypeExit : MonoBehaviour
     public static bool HasBeenCaught => SilencePrototypeGameState.HasBeenCaught;
 
     private Transform doorPanel;
+    private Renderer statusLightRenderer;
+    private bool statusLightChanged;
     private Vector3 doorClosedPosition;
     private bool doorOpening;
     private bool playerInsideExit;
@@ -98,6 +100,11 @@ public sealed class SilencePrototypeExit : MonoBehaviour
         doorPanel = panel;
         if (doorPanel != null)
             doorClosedPosition = doorPanel.localPosition;
+    }
+
+    public void SetStatusLight(Renderer lightRenderer)
+    {
+        statusLightRenderer = lightRenderer;
     }
 
     private void Awake()
@@ -112,6 +119,12 @@ public sealed class SilencePrototypeExit : MonoBehaviour
     private void Update()
     {
         if (!SilencePrototypeObjectives.CanEscape || doorPanel == null) return;
+
+        if (!statusLightChanged && statusLightRenderer != null)
+        {
+            statusLightRenderer.material.color = new Color(0.12f, 0.82f, 0.38f, 1f);
+            statusLightChanged = true;
+        }
 
         if (!doorOpening)
         {
