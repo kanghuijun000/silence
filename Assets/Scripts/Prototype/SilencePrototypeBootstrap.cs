@@ -905,6 +905,7 @@ public static class SilencePrototypeBootstrap
         if (shader == null) shader = Shader.Find("Standard");
         var material = new Material(shader);
         if (runtimeAssetOwner != null) runtimeAssetOwner.Register(material);
+        material.enableInstancing = true;
         material.color = color;
         if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 1f - smoothness);
         return material;
