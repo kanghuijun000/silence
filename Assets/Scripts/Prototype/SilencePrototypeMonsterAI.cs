@@ -247,11 +247,13 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
 
         // Retry the same world-space goal; SamplePosition in MoveTo finds the
         // nearest reachable NavMesh point instead of forcing a floor transition.
+        bool hadGoal = hasRequestedDestination;
+        Vector3 retryGoal = lastRequestedDestination;
         hasRequestedDestination = false;
         nextPathUpdate = 0f;
         lastProgressAt = Time.time;
-        if (hasRequestedDestination || lastRequestedDestination != Vector3.zero)
-            MoveTo(lastRequestedDestination);
+        if (hadGoal)
+            MoveTo(retryGoal);
     }
 
     private bool HasArrived()
