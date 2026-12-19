@@ -160,7 +160,7 @@ public static class SilencePrototypeBootstrap
         for (int i = 0; i < steps; i++)
         {
             float t = (i + 0.5f) / steps - 0.5f;
-            var tread = CreateBlock("Visual stair tread", center + new Vector3(t * run, t * rise + 0.22f, 0),
+            var tread = CreateBlock("Visual stair tread", center + new Vector3(t * run, t * rise + 0.067f, 0),
                 new Vector3(Mathf.Abs(run) / steps + 0.08f, 0.18f, width), treadMat, root);
             Object.Destroy(tread.GetComponent<Collider>());
         }
