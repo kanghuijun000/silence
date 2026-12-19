@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
@@ -52,6 +53,9 @@ public sealed class SilenceQualitySettings : MonoBehaviour
 
     private void BuildMenu()
     {
+        if (EventSystem.current == null)
+            new GameObject("SILENCE EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+
         var canvasObject = new GameObject("SILENCE Quality Settings Canvas",
             typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasObject.transform.SetParent(transform, false);
@@ -140,7 +144,10 @@ public sealed class SilenceQualitySettings : MonoBehaviour
         rect.sizeDelta = size;
         var text = go.GetComponent<Text>();
         text.text = value;
-        text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        Font builtInFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        if (builtInFont == null)
+            builtInFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.font = builtInFont;
         text.fontSize = fontSize;
         text.fontStyle = FontStyle.Bold;
         text.alignment = TextAnchor.MiddleCenter;
