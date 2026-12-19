@@ -109,7 +109,9 @@ public static class SilenceProjectSetup
         PlayerSettings.WebGL.template = "PROJECT:SilencePWA";
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;
-        PlayerSettings.WebGL.memorySize = 512;
+        // Unity 6 uses the WebAssembly heap settings; memorySize is deprecated
+        // and has no effect on WebAssembly builds.
+        PlayerSettings.WebGL.maximumMemorySize = 2048;
 
         AssetDatabase.SaveAssets();
     }
