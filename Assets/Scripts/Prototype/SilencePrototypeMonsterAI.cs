@@ -23,6 +23,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     private NavMeshAgent agent;
     private Transform target;
     private Renderer bodyRenderer;
+    private Material bodyMaterial;
     private Animator bodyAnimator;
     private int animatorSpeedHash;
     private bool hasAnimatorSpeed;
@@ -95,7 +96,12 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         agent = GetComponent<NavMeshAgent>();
         bodyRenderer = GetComponentInChildren<Renderer>();
         bodyAnimator = GetComponentInChildren<Animator>();
-        if (bodyRenderer != null) normalColor = bodyRenderer.material.color;
+        if (bodyRenderer != null && bodyRenderer.sharedMaterial != null)
+        {
+            bodyMaterial = new Material(bodyRenderer.sharedMaterial);
+            bodyRenderer.sharedMaterial = bodyMaterial;
+            normalColor = bodyMaterial.color;
+        }
         CacheAnimatorParameters();
         lastProgressPosition = transform.position;
         lastProgressAt = Time.time;
@@ -108,6 +114,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (bodyMaterial != null) Destroy(bodyMaterial);
         if (Instance == this) Instance = null;
     }
 
@@ -445,6 +452,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
             : state == MonsterState.Investigate
                 ? new Color(0.55f, 0.28f, 0.06f)
                 : normalColor;
-        bodyRenderer.material.color = sensorHighlight ? new Color(0.1f, 0.85f, 1f) : stateColor;
+        if (bodyMaterial != null)
+            bodyMaterial.color = sensorHighlight ? new Color(0.1f, 0.85f, 1f) : stateColor;
     }
 }
