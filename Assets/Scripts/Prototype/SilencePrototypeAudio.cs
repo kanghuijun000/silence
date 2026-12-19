@@ -186,8 +186,9 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
 
     private void OnApplicationPause(bool paused)
     {
-        if (ambienceSource != null) ambienceSource.mute = paused;
-        if (effectsSource != null) effectsSource.mute = paused;
+        bool shouldMute = paused || SilencePrototypeGameState.IsPaused || SilencePrototypeGameState.IsOver;
+        if (ambienceSource != null) ambienceSource.mute = shouldMute;
+        if (effectsSource != null) effectsSource.mute = shouldMute;
     }
 
     private void OnDestroy()
