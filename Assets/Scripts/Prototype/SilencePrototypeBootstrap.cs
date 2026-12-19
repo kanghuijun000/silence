@@ -211,6 +211,12 @@ public static class SilencePrototypeBootstrap
 
             if (floor < 2)
             {
+                // Imported room-scale set pieces complement the procedural ward geometry.
+                TryPlaceResource("Silence/Environment/HospitalWard", "Imported hospital ward module",
+                    new Vector3(0f, y, 8.5f), Quaternion.identity, 0.2f, root);
+                TryPlaceResource("Silence/Environment/OperatingTheatre", "Imported operating theatre module",
+                    new Vector3(8.5f, y, -8.5f), Quaternion.Euler(0f, 180f, 0f), 0.18f, root);
+
                 // Hospital wards and observation/service areas.
                 BuildWardBed(new Vector3(6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
                 BuildWardBed(new Vector3(-6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
@@ -235,6 +241,8 @@ public static class SilencePrototypeBootstrap
             else if (floor == 2)
             {
                 // Abandoned production floor.
+                TryPlaceResource("Silence/Environment/FactoryHall", "Imported factory hall module",
+                    new Vector3(0f, y, 8.5f), Quaternion.identity, 0.2f, root);
                 bool hasCnc = TryPlaceResource("Silence/Props/CNCMachine", "Imported CNC machine",
                     new Vector3(7.5f, y, 8.2f), Quaternion.identity, 0.42f, root);
                 if (!hasCnc)
