@@ -32,6 +32,7 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
 
     private void Update()
     {
+        if (SilencePrototypeGameState.IsOver) return;
         if (Input.GetKeyDown(KeyCode.E)) ActivateSensor();
 
         if (activeStation != null && charges < MaxCharges)
@@ -153,10 +154,10 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
         if (Time.time < messageUntil)
             GUI.Label(new Rect(margin, margin + 304f, Mathf.Min(Screen.width - margin * 2f, 420f), 42f), statusMessage);
 
-        if (SilencePrototypeExit.HasEscaped)
+        if (SilencePrototypeGameState.IsOver)
         {
-            Rect banner = new Rect(Screen.width * 0.2f, Screen.height * 0.42f, Screen.width * 0.6f, 70f);
-            GUI.Box(banner, "탈출 성공!  프로토타입 테스트 완료");
+            Rect banner = new Rect(Screen.width * 0.15f, Screen.height * 0.42f, Screen.width * 0.7f, 76f);
+            GUI.Box(banner, SilencePrototypeGameState.HasEscaped ? "탈출 성공!" : "괴물에게 붙잡혔습니다.");
         }
     }
 
