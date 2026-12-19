@@ -1,4 +1,4 @@
-const CACHE_NAME = "silence-webgl-shell-v1";
+const CACHE_NAME = "silence-webgl-shell-v2";
 const SHELL = ["./", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
@@ -8,7 +8,10 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith("silence-webgl-") && key !== CACHE_NAME).map(key => caches.delete(key))))
+    caches.keys().then(keys => Promise.all(
+      keys.filter(key => key.startsWith("silence-webgl-") && key !== CACHE_NAME)
+        .map(key => caches.delete(key))
+    ))
   );
   self.clients.claim();
 });
@@ -17,16 +20,28 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  event.respondWith(
-    caches.match(request).then(cached => {
-      const network = fetch(request).then(response => {
-        if (response && response.ok && response.type === "basic") {
+
+  // Unity WebGL data, framework and wasm files can be very large. Do not put
+  // them in Cache Storage: quota failures must never interrupt game loading.
+  const isShellAsset = url.pathname.endsWith("/manifest.webmanifest") ||
+    url.pathname.endsWith("/icon.svg");
+
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).then(response => {
+        if (response && response.ok) {
           const copy = response.clone();
-          return caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).then(() => response);
+          caches.open(CACHE_NAME).then(cache => cache.put("./", copy)).catch(() => {});
         }
         return response;
-      }).catch(() => cached);
-      return cached || network;
-    })
-  );
+      }).catch(() => caches.match("./"))
+    );
+    return;
+  }
+
+  if (isShellAsset) {
+    event.respondWith(
+      caches.match(request).then(cached => cached || fetch(request))
+    );
+  }
 });
