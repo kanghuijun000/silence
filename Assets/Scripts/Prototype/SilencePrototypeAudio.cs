@@ -11,6 +11,8 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
 
     private AudioSource ambienceSource;
     private AudioSource effectsSource;
+    private AudioSource playerSource;
+    private AudioSource monsterSource;
     private AudioClip ambienceClip;
     private AudioClip walkClip;
     private AudioClip runClip;
@@ -60,11 +62,43 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
         ambienceSource.Play();
     }
 
+    public static void AttachPlayer(Transform player)
+    {
+        if (Instance == null || player == null || Instance.playerSource != null) return;
+        var sourceObject = new GameObject("Player Spatial Audio");
+        sourceObject.transform.SetParent(player, false);
+        Instance.playerSource = sourceObject.AddComponent<AudioSource>();
+        ConfigureSpatialSource(Instance.playerSource, 0.72f, 1.5f, 18f);
+    }
+
+    public static void AttachMonster(Transform monster)
+    {
+        if (Instance == null || monster == null || Instance.monsterSource != null) return;
+        var sourceObject = new GameObject("Monster Spatial Audio");
+        sourceObject.transform.SetParent(monster, false);
+        Instance.monsterSource = sourceObject.AddComponent<AudioSource>();
+        ConfigureSpatialSource(Instance.monsterSource, 0.9f, 2.5f, 26f);
+    }
+
+    private static void ConfigureSpatialSource(AudioSource source, float volume, float minDistance, float maxDistance)
+    {
+        source.playOnAwake = false;
+        source.loop = false;
+        source.spatialBlend = 1f;
+        source.dopplerLevel = 0f;
+        source.rolloffMode = AudioRolloffMode.Logarithmic;
+        source.minDistance = minDistance;
+        source.maxDistance = maxDistance;
+        source.volume = volume;
+    }
+
     public static void SetPaused(bool paused)
     {
         if (Instance == null) return;
         if (Instance.ambienceSource != null) Instance.ambienceSource.mute = paused;
         if (Instance.effectsSource != null) Instance.effectsSource.mute = paused;
+        if (Instance.playerSource != null) Instance.playerSource.mute = paused;
+        if (Instance.monsterSource != null) Instance.monsterSource.mute = paused;
     }
 
     public static void SetFloor(int floor)
@@ -79,7 +113,8 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
     {
         if (Instance == null || Instance.effectsSource == null) return;
         AudioClip clip = flooded ? Instance.waterClip : running ? Instance.runClip : Instance.walkClip;
-        Instance.effectsSource.PlayOneShot(clip, running ? 0.8f : 0.58f);
+        AudioSource source = Instance.playerSource != null ? Instance.playerSource : Instance.effectsSource;
+        source.PlayOneShot(clip, running ? 0.8f : 0.58f);
     }
 
     public static void PlayDetector()
@@ -94,7 +129,9 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
 
     public static void PlayMonsterCue()
     {
-        if (Instance != null) Instance.effectsSource.PlayOneShot(Instance.monsterClip, 0.62f);
+        if (Instance == null) return;
+        AudioSource source = Instance.monsterSource != null ? Instance.monsterSource : Instance.effectsSource;
+        source.PlayOneShot(Instance.monsterClip, 0.72f);
     }
 
     private static AudioClip CreateAmbience()
@@ -196,6 +233,8 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
         bool shouldMute = paused || SilencePrototypeGameState.IsPaused || SilencePrototypeGameState.IsOver;
         if (ambienceSource != null) ambienceSource.mute = shouldMute;
         if (effectsSource != null) effectsSource.mute = shouldMute;
+        if (playerSource != null) playerSource.mute = shouldMute;
+        if (monsterSource != null) monsterSource.mute = shouldMute;
     }
 
     private void OnDestroy()
