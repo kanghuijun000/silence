@@ -325,13 +325,18 @@ public static class SilencePrototypeBootstrap
         {
             var bedInstance = Object.Instantiate(importedBed, floorPosition, Quaternion.Euler(0f, yaw, 0f), root);
             bedInstance.name = "Imported hospital bed";
-            var importedObstacle = bedInstance.AddComponent<NavMeshObstacle>();
+            bedInstance.transform.localScale = Vector3.one * 0.55f;
+
+            // Keep the collision/navigation bounds independent of the model's
+            // imported pivot and scale so both imported and fallback beds match.
+            var importedBedObstacleObject = new GameObject("Imported bed navigation obstacle");
+            importedBedObstacleObject.transform.SetParent(root);
+            importedBedObstacleObject.transform.position = floorPosition + Vector3.up * 0.55f;
+            var importedObstacle = importedBedObstacleObject.AddComponent<NavMeshObstacle>();
             importedObstacle.shape = NavMeshObstacleShape.Box;
-            importedObstacle.center = new Vector3(0f, 0.55f, 0f);
             importedObstacle.size = new Vector3(1.25f, 1.1f, 2.3f);
             importedObstacle.carving = true;
-            var importedBedCollider = bedInstance.AddComponent<BoxCollider>();
-            importedBedCollider.center = new Vector3(0f, 0.55f, 0f);
+            var importedBedCollider = importedBedObstacleObject.AddComponent<BoxCollider>();
             importedBedCollider.size = new Vector3(1.25f, 1.1f, 2.3f);
             return;
         }
