@@ -329,16 +329,19 @@ public static class SilencePrototypeBootstrap
 
     private static void AddHospitalLight(Vector3 position, float intensity, float range, Transform root, bool flicker = false)
     {
+        bool mobile = Application.isMobilePlatform;
+        if (mobile && position.x > 0f) return;
+
         var lightObject = new GameObject("Hospital ceiling point light");
         lightObject.transform.SetParent(root);
         lightObject.transform.position = position;
         var light = lightObject.AddComponent<Light>();
         light.type = LightType.Point;
         light.color = new Color(0.72f, 0.82f, 0.82f);
-        light.intensity = intensity;
-        light.range = range;
+        light.intensity = mobile ? intensity * 0.78f : intensity;
+        light.range = mobile ? range * 0.82f : range;
         light.shadows = LightShadows.None;
-        if (flicker) lightObject.AddComponent<SilencePrototypeLightFlicker>();
+        if (flicker && !mobile) lightObject.AddComponent<SilencePrototypeLightFlicker>();
     }
 
     private static GameObject CreateVisualBlock(string name, Vector3 position, Vector3 scale,
