@@ -46,7 +46,11 @@ public static class SilenceProjectSetup
 
     private static void ConfigureProject()
     {
-        if (EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode) return;
+        if (EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            EditorApplication.delayCall += ConfigureProject;
+            return;
+        }
 
         if (!AssetDatabase.IsValidFolder(SettingsFolder))
             AssetDatabase.CreateFolder("Assets", "Settings");
