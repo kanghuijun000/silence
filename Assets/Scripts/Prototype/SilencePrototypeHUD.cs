@@ -10,14 +10,24 @@ using UnityEngine.SceneManagement;
 public sealed class SilencePrototypeHUD : MonoBehaviour
 {
     public static bool IsActive { get; private set; }
+    private static RectTransform interactionButtonRect;
+
+    public static bool IsTouchOnInteractionButton(Vector2 screenPoint)
+    {
+        return interactionButtonRect != null &&
+               interactionButtonRect.gameObject.activeInHierarchy &&
+               RectTransformUtility.RectangleContainsScreenPoint(interactionButtonRect, screenPoint, null);
+    }
 
     private static readonly string[] FloorNames = { "2F", "1F", "B1", "B2", "B3" };
 
     private SilencePrototypePlayerController player;
     private SilencePrototypeSensor sensor;
+    private SilencePrototypeInteraction interaction;
     private Canvas canvas;
     private Text floorText;
     private Text batteryText;
+    private Text objectiveText;
     private Text statusText;
     private Text monsterText;
     private Text staminaText;
@@ -32,6 +42,8 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
     private Button sensorButton;
     private Button runButton;
     private Button pauseButton;
+    private Button interactionButton;
+    private Text interactionButtonText;
     private RectTransform startPanel;
     private RectTransform pausePanel;
     private Text sensorButtonText;
@@ -44,6 +56,9 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
     {
         player = playerController;
         sensor = sensorController;
+        interaction = playerController != null
+            ? playerController.GetComponent<SilencePrototypeInteraction>()
+            : null;
         if (!built) BuildUI();
     }
 
@@ -73,6 +88,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         BuildTopLeft();
         BuildMap();
         BuildBottomPanels();
+        BuildInteractionButton();
         BuildStartPausePanels();
         BuildEndPanel();
     }
@@ -101,6 +117,10 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(54f, 42f), new Color(0.18f, 0.22f, 0.24f, 0.98f), out _);
         pauseButton.onClick.AddListener(SilencePrototypeGameState.PauseGame);
         pauseButton.gameObject.SetActive(Application.isMobilePlatform);
+
+        objectiveText = CreateText(panel, "Objective Text", 15, FontStyle.Normal, TextAnchor.MiddleLeft,
+            new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(18f, 10f),
+            new Vector2(-36f, 22f), new Color(0.72f, 0.82f, 0.82f, 1f));
     }
 
     private void BuildMap()
@@ -175,6 +195,17 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
     }
 
 
+
+    private void BuildInteractionButton()
+    {
+        interactionButton = CreateButton(canvas.transform, "Interaction Button", "상호작용",
+            new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-28f, 0f),
+            new Vector2(220f, 80f), new Color(0.16f, 0.38f, 0.4f, 0.97f), out interactionButtonText);
+        interactionButton.onClick.AddListener(() => interaction?.Interact());
+        interactionButton.gameObject.SetActive(false);
+        interactionButtonRect = interactionButton.GetComponent<RectTransform>();
+    }
+
     private void BuildStartPausePanels()
     {
         startPanel = CreatePanel(canvas.transform, "Start Screen",
@@ -191,8 +222,8 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, -8f),
             new Vector2(-90f, 100f), new Color(0.76f, 0.83f, 0.84f, 1f)).text =
             Application.isMobilePlatform
-                ? "왼쪽 화면을 드래그해 이동하고 오른쪽을 드래그해 시점을 조절하세요.\n달리기는 스태미나를 소모합니다. 감지기는 제한된 횟수만 사용할 수 있습니다."
-                : "WASD 이동 · 마우스 시점 · Shift 달리기 · E 감지기 · Esc 일시정지\n달리기는 스태미나를 소모합니다. 감지기는 제한된 횟수만 사용할 수 있습니다.";
+                ? "왼쪽 화면을 드래그해 이동하고 오른쪽을 드래그해 시점을 조절하세요.\n상호작용 버튼이 나타나면 누르세요. 달리기는 스태미나를 소모합니다."
+                : "WASD 이동 · 마우스 시점 · Shift 달리기 · E 감지기 · F 상호작용 · Esc 일시정지\n출입 카드를 찾고 전력을 복구한 뒤 B3 출구로 이동하세요.";
         var startButton = CreateButton(startPanel, "Start Button", "게임 시작",
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 54f),
             new Vector2(280f, 80f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
@@ -251,6 +282,12 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         actionPanel.gameObject.SetActive(Application.isMobilePlatform || sensor.IsCharging);
         pauseButton.gameObject.SetActive(Application.isMobilePlatform &&
             SilencePrototypeGameState.HasStarted && !SilencePrototypeGameState.IsOver);
+        objectiveText.text = SilencePrototypeObjectives.CurrentObjective;
+
+        bool canInteract = interaction != null && interaction.CanInteract;
+        interactionButton.gameObject.SetActive(Application.isMobilePlatform && canInteract);
+        if (canInteract)
+            interactionButtonText.text = interaction.ActivePrompt;
 
         int floor = Mathf.Clamp(player.CurrentFloorIndex, 0, FloorNames.Length - 1);
         floorText.text = FloorNames[floor];
@@ -275,7 +312,9 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         chargeFill.fillAmount = charging ? sensor.RechargeProgress : 0f;
         chargeFill.transform.parent.gameObject.SetActive(charging);
 
-        statusText.text = sensor.CurrentStatusMessage;
+        statusText.text = !string.IsNullOrEmpty(sensor.CurrentStatusMessage)
+            ? sensor.CurrentStatusMessage
+            : SilencePrototypeObjectives.StatusMessage;
         statusText.gameObject.SetActive(!string.IsNullOrEmpty(statusText.text));
 
         UpdateMapDot(playerDot.rectTransform, player.transform.position);
@@ -283,9 +322,9 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             Mathf.Abs(monster.WorldPosition.y - player.transform.position.y) < 2.2f);
         if (monsterDot.gameObject.activeSelf)
             UpdateMapDot(monsterDot.rectTransform, monster.WorldPosition);
-        exitDot.gameObject.SetActive(floor == 0);
-        if (floor == 0)
-            UpdateMapDot(exitDot.rectTransform, new Vector3(0f, 0f, -8.5f));
+        exitDot.gameObject.SetActive(floor == 4);
+        if (floor == 4)
+            UpdateMapDot(exitDot.rectTransform, new Vector3(0f, 16.8f, -8.5f));
 
         endPanel.gameObject.SetActive(SilencePrototypeGameState.IsOver);
         if (SilencePrototypeGameState.IsOver)
@@ -409,5 +448,8 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
     private void OnDestroy()
     {
         if (IsActive) IsActive = false;
+        if (interactionButtonRect != null &&
+            interactionButtonRect.GetComponentInParent<SilencePrototypeHUD>() == this)
+            interactionButtonRect = null;
     }
 }
