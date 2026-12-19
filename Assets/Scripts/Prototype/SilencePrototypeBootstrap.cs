@@ -544,6 +544,32 @@ public static class SilencePrototypeBootstrap
             if (agent != null && !agent.isOnNavMesh)
                 Debug.LogWarning("[SILENCE NAV TEST] Agent is not attached to the baked NavMesh: " + agent.name);
         }
+
+        GameObject player = GameObject.Find("Player");
+        if (player == null)
+            Debug.LogWarning("[SILENCE RUNTIME TEST] Player root is missing.");
+        else
+        {
+            if (player.GetComponent<CharacterController>() == null ||
+                player.GetComponent<SilencePrototypePlayerController>() == null ||
+                player.GetComponent<SilencePrototypeSensor>() == null ||
+                player.GetComponent<SilencePrototypeInteraction>() == null ||
+                player.GetComponentInChildren<Camera>() == null)
+                Debug.LogWarning("[SILENCE RUNTIME TEST] Player is missing a required movement, sensor, interaction or camera component.");
+        }
+
+        GameObject monster = GameObject.Find("Monster - AI Greybox");
+        if (monster == null || monster.GetComponent<NavMeshAgent>() == null ||
+            monster.GetComponent<SilencePrototypeMonsterAI>() == null)
+            Debug.LogWarning("[SILENCE RUNTIME TEST] Monster AI or NavMeshAgent is missing.");
+
+        int objectiveCount = Object.FindObjectsByType<SilencePrototypeInteractable>(FindObjectsSortMode.None).Length;
+        if (objectiveCount != 2)
+            Debug.LogWarning("[SILENCE RUNTIME TEST] Expected 2 objective interactables, found " + objectiveCount + ".");
+
+        int rechargeCount = Object.FindObjectsByType<SilencePrototypeRechargeStation>(FindObjectsSortMode.None).Length;
+        if (rechargeCount != 5)
+            Debug.LogWarning("[SILENCE RUNTIME TEST] Expected 5 recharge stations, found " + rechargeCount + ".");
     }
 
     private static void ValidateObjectiveConnectivity()
