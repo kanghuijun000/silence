@@ -16,6 +16,34 @@ public static class SilenceProjectSetup
         EditorApplication.delayCall += ConfigureProject;
     }
 
+
+    private static void ConfigureLegacyInputHandling()
+    {
+        // The current prototype uses UnityEngine.Input for keyboard, mouse and
+        // multi-touch. Keep the legacy Input Manager backend enabled explicitly.
+        var settings = Resources.FindObjectsOfTypeAll<PlayerSettings>();
+        if (settings == null || settings.Length == 0)
+        {
+            Debug.LogWarning("SILENCE: PlayerSettings object was not available for input configuration.");
+            return;
+        }
+
+        var serializedSettings = new SerializedObject(settings[0]);
+        var activeInputHandler = serializedSettings.FindProperty("activeInputHandler");
+        if (activeInputHandler == null)
+        {
+            Debug.LogWarning("SILENCE: Active Input Handling setting was not found.");
+            return;
+        }
+
+        if (activeInputHandler.intValue != 0)
+        {
+            activeInputHandler.intValue = 0; // Input Manager (Old)
+            serializedSettings.ApplyModifiedProperties();
+            Debug.Log("SILENCE: Active Input Handling set to Input Manager (Old). Restart the Editor if Unity requests it.");
+        }
+    }
+
     private static void ConfigureProject()
     {
         if (EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -50,6 +78,8 @@ public static class SilenceProjectSetup
             AssetDatabase.CreateAsset(pipeline, PipelinePath);
             AssetDatabase.SaveAssets();
         }
+
+        ConfigureLegacyInputHandling();
 
         GraphicsSettings.defaultRenderPipeline = pipeline;
         QualitySettings.renderPipeline = pipeline;
