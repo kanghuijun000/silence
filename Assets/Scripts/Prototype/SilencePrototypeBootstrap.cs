@@ -99,7 +99,8 @@ public static class SilencePrototypeBootstrap
             CreateBlock("Atrium guard west", new Vector3(-4.9f, y + 0.55f, 0), new Vector3(0.16f, 1.1f, 9.8f), rail, root);
         }
 
-        // Continuous walkable ramp collision. Visible treads sit above it.
+        // Continuous walkable ramp collision. Decorative treads align flush
+        // with the ramp surface and are excluded from the NavMesh bake.
         BuildRamp(new Vector3(-6.5f, 2.0f, -7.0f), 8.5f, 4.2f, 2.8f, concrete, dark, rail, root);
         BuildRamp(new Vector3(-6.5f, 6.2f, -7.0f), -8.5f, 4.2f, 2.8f, concrete, dark, rail, root);
         BuildRamp(new Vector3(-6.5f, 10.4f, -7.0f), 8.5f, 4.2f, 2.8f, concrete, dark, rail, root);
