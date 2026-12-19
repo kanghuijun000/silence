@@ -77,7 +77,15 @@ public static class SilencePrototypeBootstrap
         }
     }
 
-    private static void BuildNavigation(Transform root)\n    {\n        var surface = root.gameObject.AddComponent<NavMeshSurface>();\n        surface.collectObjects = CollectObjects.All;\n        surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;\n        surface.BuildNavMesh();\n    }\n\n    private static GameObject BuildPlayer(Transform root)
+    private static void BuildNavigation(Transform root)
+    {
+        var surface = root.gameObject.AddComponent<NavMeshSurface>();
+        surface.collectObjects = CollectObjects.All;
+        surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+        surface.BuildNavMesh();
+    }
+
+    private static GameObject BuildPlayer(Transform root)
     {
         var player = new GameObject("Player");
         player.transform.SetParent(root);
