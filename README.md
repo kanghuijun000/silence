@@ -23,13 +23,15 @@
 - 중앙 공간을 비워 위층/아래층이 보이도록 한 구조
 - 경사 충돌면과 시각적 발판을 분리한 연속 계단 이동 실험
 - PC 키보드/마우스 및 기본 Android 터치 이동/시점 입력
-- NavMesh 기반 임시 괴물 추적 회색박스
-- 5회 충전/5초 탐지 감지기, 미니맵 표시, 상층 탈출 트리거
+- NavMesh 기반 임시 괴물 AI: 배회, 소리 조사, 시야 추격, 마지막 목격 위치 수색
+- 걷기/달리기 소리 이벤트 및 괴물 흥분도
+- 5회 충전/5초 탐지 감지기, 충전 지점, 탐지 시 미니맵 괴물 표시
+- 모바일 이동 조이스틱 안내, 시점 터치, 달리기 토글
 - URP 에셋 자동 생성 및 Graphics/Quality 파이프라인 설정 스크립트
 - 시작 씬과 Windows/Android 빌드 진입점
 - GitHub Actions Windows/Android 빌드 워크플로
 
-현재 괴물은 AI 경로 검증용 캡슐이며 최종 캐릭터가 아닙니다. 흥분도, 완성된 배회/소리 조사/시야 추격 AI, 충전기, 정식 탈출 진행 시스템, 실제 환경/괴물 에셋 및 최종 UI는 아직 구현/검증 단계가 아닙니다.
+현재 괴물은 AI 검증용 캡슐이며 최종 캐릭터가 아닙니다. 현재 AI는 기본 상태 전환을 구현한 프로토타입으로, 장애물 상황별 시야 판정·계단 경로·반복 추격 안정성은 Unity 실행 테스트가 필요합니다. 실제 환경/괴물 에셋, 완성된 애니메이션, 사운드, 최종 UI 및 정식 탈출 진행 시스템은 아직 남아 있습니다.
 
 ## 프로젝트 열기
 
@@ -37,10 +39,10 @@ Unity Hub에서 이 저장소를 내려받은 뒤 저장소 루트를 프로젝�
 
 ## 빌드 자동화
 
-Windows와 Android 빌드 workflow가 추가되었습니다. 실제 빌드를 실행하려면 GitHub Actions secret `UNITY_LICENSE` 설정이 필요합니다. 자세한 내용은 [Docs/BUILD_PIPELINE.md](Docs/BUILD_PIPELINE.md)를 확인하세요.
+Windows와 Android 빌드 workflow가 추가되었습니다. 중복 실행을 막기 위해 현재는 수동 실행 방식입니다. 실제 빌드를 실행하려면 GitHub Actions secret `UNITY_LICENSE` 설정이 필요합니다. 자세한 내용은 [Docs/BUILD_PIPELINE.md](Docs/BUILD_PIPELINE.md)를 확인하세요.
 
 ## 검증 상태
 
-GitHub 소스 파일 생성과 정적 검토는 진행 중입니다. Unity Editor에서 실제 컴파일, 씬 실행, Windows 빌드, Android APK 설치 검증은 아직 수행하지 않았습니다. 테스트 결과가 확인되기 전에는 실행 성공으로 표시하지 않습니다.
+GitHub 소스 파일 생성과 정적 검토는 진행 중입니다. 이전 CI 실행은 Unity 라이선스 secret이 비어 있어 빌드 단계에서 중단된 것을 로그로 확인했습니다. Unity Editor에서 실제 C# 컴파일, 씬 실행, 계단 왕복, AI 추적, Windows 실행 및 Android APK 설치 검증은 아직 통과하지 않았습니다. 테스트 결과가 확인되기 전에는 실행 성공으로 표시하지 않습니다.
 
 설계 및 테스트 기준: [Docs/REDEVELOPMENT_PLAN.md](Docs/REDEVELOPMENT_PLAN.md)
