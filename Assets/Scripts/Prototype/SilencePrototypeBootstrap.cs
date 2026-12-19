@@ -581,8 +581,14 @@ public static class SilencePrototypeBootstrap
         powerCollider.size = new Vector3(2.8f, 2.3f, 2.5f);
         var powerInteractable = powerZone.AddComponent<SilencePrototypeInteractable>();
         powerInteractable.Configure(SilencePrototypeInteractable.InteractionType.PowerPanel);
-        CreateVisualBlock("Power Control Cabinet", powerZone.transform.position + new Vector3(0f, -0.05f, 0.75f),
+        var powerCabinet = CreateVisualBlock("Power Control Cabinet",
+            powerZone.transform.position + new Vector3(0f, -0.05f, 0.75f),
             new Vector3(1.05f, 1.55f, 0.34f), panelMaterial, powerZone.transform);
+        powerCabinet.AddComponent<BoxCollider>();
+        var powerCabinetObstacle = powerCabinet.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+        powerCabinetObstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+        powerCabinetObstacle.size = Vector3.one;
+        powerCabinetObstacle.carving = true;
         CreateVisualBlock("Power Panel Indicator", powerZone.transform.position + new Vector3(0f, 0.36f, 0.55f),
             new Vector3(0.24f, 0.18f, 0.08f), lightMaterial, powerZone.transform);
     }
