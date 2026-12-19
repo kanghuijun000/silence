@@ -23,7 +23,7 @@ public static class SilencePrototypeBootstrap
         GameObject player = BuildPlayer(root.transform);
         BuildMonster(root.transform, player.transform);
         BuildExit(root.transform);
-        BuildRechargeStation(root.transform);
+        BuildRechargeStations(root.transform);
         BuildLighting(root.transform);
     }
 
@@ -49,7 +49,7 @@ public static class SilencePrototypeBootstrap
         var rail = MakeMaterial(new Color(0.16f, 0.18f, 0.19f), 0.65f);
 
         // Four floor wings leave a real central void on every level.
-        for (int floor = 0; floor < 3; floor++)
+        for (int floor = 0; floor < 5; floor++)
         {
             float y = floor * 4.2f;
             CreateBlock("North floor", new Vector3(0, y - 0.25f, 8.5f), new Vector3(22, 0.5f, 7), concrete, root);
@@ -70,9 +70,11 @@ public static class SilencePrototypeBootstrap
         // Continuous walkable ramp collision. Visible treads sit above it.
         BuildRamp(new Vector3(-6.5f, 2.0f, -7.0f), 8.5f, 4.2f, 2.8f, concrete, dark, root);
         BuildRamp(new Vector3(-6.5f, 6.2f, -7.0f), -8.5f, 4.2f, 2.8f, concrete, dark, root);
+        BuildRamp(new Vector3(-6.5f, 10.4f, -7.0f), 8.5f, 4.2f, 2.8f, concrete, dark, root);
+        BuildRamp(new Vector3(-6.5f, 14.6f, -7.0f), -8.5f, 4.2f, 2.8f, concrete, dark, root);
 
         // Simple structural columns help judge scale and sight lines.
-        for (int floor = 0; floor < 3; floor++)
+        for (int floor = 0; floor < 5; floor++)
         {
             float y = floor * 4.2f + 1.8f;
             foreach (float x in new[] { -11f, 11f })
@@ -111,7 +113,7 @@ public static class SilencePrototypeBootstrap
         var warning = MakeMaterial(new Color(0.42f, 0.055f, 0.035f), 0.55f);
         var lightMat = MakeMaterial(new Color(0.72f, 0.78f, 0.76f), 0.2f);
 
-        for (int floor = 0; floor < 3; floor++)
+        for (int floor = 0; floor < 5; floor++)
         {
             float y = floor * 4.2f;
 
@@ -166,7 +168,7 @@ public static class SilencePrototypeBootstrap
 
         // A visible vertical core at the atrium edge makes each floor read as
         // part of one continuous building rather than disconnected arenas.
-        for (int floor = 0; floor < 3; floor++)
+        for (int floor = 0; floor < 5; floor++)
         {
             float y = floor * 4.2f;
             CreateVisualBlock("Atrium level marker panel", new Vector3(0f, y + 1.9f, 4.72f),
@@ -251,9 +253,11 @@ public static class SilencePrototypeBootstrap
         // the same NavMesh island can reach all three levels.
         Vector3[] checkpoints =
         {
+            new Vector3(0f, 4.3f, -8.5f),
             new Vector3(0f, 0.1f, -8.5f),
-            new Vector3(8.5f, 4.3f, 0f),
-            new Vector3(0f, 8.5f, 8.5f)
+            new Vector3(8.5f, 8.5f, 0f),
+            new Vector3(-8.5f, 12.7f, 0f),
+            new Vector3(0f, 16.9f, 8.5f)
         };
 
         if (!NavMesh.SamplePosition(checkpoints[0], out NavMeshHit start, 2f, NavMesh.AllAreas))
@@ -274,7 +278,7 @@ public static class SilencePrototypeBootstrap
             bool calculated = NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path);
             bool complete = calculated && path.status == NavMeshPathStatus.PathComplete;
             if (complete)
-                Debug.Log("[SILENCE NAV TEST] Floor 1 -> Floor " + (i + 1) + " connected. Corners: " + path.corners.Length);
+                Debug.Log("[SILENCE NAV TEST] 1F -> checkpoint " + (i + 1) + " connected. Corners: " + path.corners.Length);
             else
                 Debug.LogWarning("[SILENCE NAV TEST] Floor 1 -> Floor " + (i + 1) + " is NOT fully connected. Status: " + path.status);
         }
@@ -284,7 +288,7 @@ public static class SilencePrototypeBootstrap
     {
         var player = new GameObject("Player");
         player.transform.SetParent(root);
-        player.transform.position = new Vector3(0, 0.05f, -8.5f);
+        player.transform.position = new Vector3(0, 4.25f, -8.5f);
         var controller = player.AddComponent<CharacterController>();
         controller.height = 1.8f;
         controller.radius = 0.32f;
@@ -304,7 +308,7 @@ public static class SilencePrototypeBootstrap
     {
         var monster = new GameObject("Monster - AI Greybox");
         monster.transform.SetParent(root);
-        monster.transform.position = new Vector3(0, 0f, 8.5f);
+        monster.transform.position = new Vector3(0, 4.2f, 8.5f);
         GameObject visual;
         GameObject importedMonster = Resources.Load<GameObject>("Silence/Characters/Monster");
         if (importedMonster != null)
@@ -341,17 +345,31 @@ public static class SilencePrototypeBootstrap
         var exit = GameObject.CreatePrimitive(PrimitiveType.Cube);
         exit.name = "Escape Zone - Prototype";
         exit.transform.SetParent(root);
-        exit.transform.position = new Vector3(0, 9.1f, -8.5f);
+        exit.transform.position = new Vector3(0, 0.18f, -8.5f);
         exit.transform.localScale = new Vector3(2f, 0.35f, 2f);
         exit.GetComponent<Renderer>().sharedMaterial = MakeMaterial(new Color(0.12f, 0.28f, 0.18f), 0.55f);
         exit.AddComponent<SilencePrototypeExit>();
     }
 
-    private static void BuildRechargeStation(Transform root)
+    private static void BuildRechargeStations(Transform root)
     {
-        var station = CreateBlock("Sensor Recharge Station", new Vector3(8.5f, 4.48f, 0f),
-            new Vector3(1.25f, 0.42f, 1.25f), MakeMaterial(new Color(0.72f, 0.48f, 0.12f), 0.35f), root);
-        station.AddComponent<SilencePrototypeRechargeStation>();
+        var material = MakeMaterial(new Color(0.72f, 0.48f, 0.12f), 0.35f);
+        Vector3[] positions =
+        {
+            new Vector3(8.5f, 0.18f, 0f),
+            new Vector3(8.5f, 4.38f, 0f),
+            new Vector3(-8.5f, 4.38f, 0f),
+            new Vector3(8.5f, 8.58f, 0f),
+            new Vector3(-8.5f, 12.78f, 0f),
+            new Vector3(8.5f, 16.98f, 0f)
+        };
+
+        for (int i = 0; i < positions.Length; i++)
+        {
+            var station = CreateBlock("Sensor Recharge Station " + (i + 1), positions[i],
+                new Vector3(1.25f, 0.42f, 1.25f), material, root);
+            station.AddComponent<SilencePrototypeRechargeStation>();
+        }
     }
 
     private static void BuildLighting(Transform root)
