@@ -916,3 +916,16 @@ public static class SilencePrototypeBootstrap
 }
 
 public sealed class SilencePrototypeBootstrapMarker : MonoBehaviour { }
+
+public sealed class SilencePrototypeNavDiagnostics : MonoBehaviour
+{
+    private void Start()
+    {
+        Invoke(nameof(ValidateNavigation), 1.25f);
+    }
+
+    private void ValidateNavigation()
+    {
+        SilencePrototypeBootstrap.ValidateRuntimeNavigation();
+    }
+}
