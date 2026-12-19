@@ -25,6 +25,8 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
     private SilencePrototypeSensor sensor;
     private SilencePrototypeInteraction interaction;
     private Canvas canvas;
+    private RectTransform safeAreaRoot;
+    private Rect lastSafeArea;
     private Text floorText;
     private Text batteryText;
     private Text objectiveText;
@@ -87,6 +89,11 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
         scaler.matchWidthOrHeight = 0.5f;
 
+        var safeAreaObject = new GameObject("Safe Area", typeof(RectTransform));
+        safeAreaObject.transform.SetParent(canvas.transform, false);
+        safeAreaRoot = safeAreaObject.GetComponent<RectTransform>();
+        ApplySafeArea();
+
         BuildTopLeft();
         BuildMap();
         BuildBottomPanels();
@@ -97,7 +104,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
 
     private void BuildTopLeft()
     {
-        var panel = CreatePanel(canvas.transform, "Status Panel",
+        var panel = CreatePanel(safeAreaRoot, "Status Panel",
             new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
             new Vector2(390f, 118f), new Vector2(28f, -28f),
             new Color(0.015f, 0.025f, 0.032f, 0.82f));
@@ -127,7 +134,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
 
     private void BuildMap()
     {
-        var mapPanel = CreatePanel(canvas.transform, "Minimap Panel",
+        var mapPanel = CreatePanel(safeAreaRoot, "Minimap Panel",
             new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
             new Vector2(176f, 176f), new Vector2(-28f, -28f),
             new Color(0.015f, 0.025f, 0.032f, 0.78f));
@@ -144,7 +151,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
 
     private void BuildBottomPanels()
     {
-        var leftPanel = CreatePanel(canvas.transform, "Survival Panel",
+        var leftPanel = CreatePanel(safeAreaRoot, "Survival Panel",
             new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
             new Vector2(430f, 112f), new Vector2(28f, 28f),
             new Color(0.015f, 0.025f, 0.032f, 0.82f));
@@ -163,7 +170,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(18f, 43f),
             new Vector2(-36f, 8f), new Color(0.88f, 0.3f, 0.18f, 1f));
 
-        actionPanel = CreatePanel(canvas.transform, "Action Panel",
+        actionPanel = CreatePanel(safeAreaRoot, "Action Panel",
             new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
             new Vector2(300f, 190f), new Vector2(-28f, 28f),
             new Color(0.015f, 0.025f, 0.032f, 0.82f));
@@ -192,7 +199,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             actionPanel.gameObject.SetActive(false);
         }
 
-        statusText = CreateText(canvas.transform, "Status Message", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
+        statusText = CreateText(safeAreaRoot, "Status Message", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f),
             new Vector2(740f, 54f), new Color(0.92f, 0.94f, 0.9f, 1f));
     }
@@ -201,7 +208,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
 
     private void BuildInteractionButton()
     {
-        interactionButton = CreateButton(canvas.transform, "Interaction Button", "상호작용",
+        interactionButton = CreateButton(safeAreaRoot, "Interaction Button", "상호작용",
             new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-28f, 0f),
             new Vector2(220f, 80f), new Color(0.16f, 0.38f, 0.4f, 0.97f), out interactionButtonText);
         interactionButton.onClick.AddListener(() => interaction?.Interact());
@@ -209,7 +216,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         interactionButtonRect = interactionButton.GetComponent<RectTransform>();
         interactionButtonRect.pivot = new Vector2(1f, 0.5f);
 
-        interactionPromptText = CreateText(canvas.transform, "Interaction Prompt", 20,
+        interactionPromptText = CreateText(safeAreaRoot, "Interaction Prompt", 20,
             FontStyle.Bold, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 150f),
             new Vector2(440f, 44f), new Color(0.9f, 0.96f, 0.94f, 1f));
@@ -218,7 +225,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
 
     private void BuildStartPausePanels()
     {
-        startPanel = CreatePanel(canvas.transform, "Start Screen",
+        startPanel = CreatePanel(safeAreaRoot, "Start Screen",
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
             new Vector2(760f, 430f), Vector2.zero,
             new Color(0.008f, 0.018f, 0.025f, 0.97f));
@@ -239,7 +246,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(280f, 80f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
         startButton.onClick.AddListener(SilencePrototypeGameState.StartGame);
 
-        pausePanel = CreatePanel(canvas.transform, "Pause Screen",
+        pausePanel = CreatePanel(safeAreaRoot, "Pause Screen",
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
             new Vector2(600f, 300f), Vector2.zero,
             new Color(0.008f, 0.018f, 0.025f, 0.97f));
@@ -267,7 +274,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
 
     private void BuildEndPanel()
     {
-        endPanel = CreatePanel(canvas.transform, "End Panel",
+        endPanel = CreatePanel(safeAreaRoot, "End Panel",
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
             new Vector2(640f, 240f), Vector2.zero,
             new Color(0.01f, 0.02f, 0.028f, 0.96f));
@@ -281,9 +288,24 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         endPanel.gameObject.SetActive(false);
     }
 
+    private void ApplySafeArea()
+    {
+        if (safeAreaRoot == null || Screen.width <= 0 || Screen.height <= 0) return;
+
+        Rect safe = Application.isMobilePlatform ? Screen.safeArea :
+            new Rect(0f, 0f, Screen.width, Screen.height);
+        safeAreaRoot.anchorMin = new Vector2(safe.xMin / Screen.width, safe.yMin / Screen.height);
+        safeAreaRoot.anchorMax = new Vector2(safe.xMax / Screen.width, safe.yMax / Screen.height);
+        safeAreaRoot.offsetMin = Vector2.zero;
+        safeAreaRoot.offsetMax = Vector2.zero;
+        lastSafeArea = safe;
+    }
+
     private void Update()
     {
         if (!built || player == null || sensor == null) return;
+        if (Application.isMobilePlatform && Screen.safeArea != lastSafeArea)
+            ApplySafeArea();
         if (Input.GetKeyDown(KeyCode.Escape) && SilencePrototypeGameState.HasStarted && !SilencePrototypeGameState.IsOver)
             SilencePrototypeGameState.TogglePause();
 
