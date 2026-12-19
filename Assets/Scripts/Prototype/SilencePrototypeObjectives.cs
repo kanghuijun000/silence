@@ -66,10 +66,36 @@ public static class SilencePrototypeObjectives
 public sealed class SilencePrototypeInteraction : MonoBehaviour
 {
     private SilencePrototypeInteractable activeInteractable;
+    private Camera playerCamera;
 
     public bool CanInteract =>
         activeInteractable != null && activeInteractable.CanInteract &&
-        SilencePrototypeGameState.IsPlaying;
+        SilencePrototypeGameState.IsPlaying && HasLineOfSight();
+
+    private void Awake()
+    {
+        playerCamera = GetComponentInChildren<Camera>();
+    }
+
+    private bool HasLineOfSight()
+    {
+        if (activeInteractable == null) return false;
+
+        Vector3 origin = playerCamera != null
+            ? playerCamera.transform.position
+            : transform.position + Vector3.up * 1.5f;
+        Vector3 target = activeInteractable.transform.position;
+        Vector3 direction = target - origin;
+        float distance = direction.magnitude;
+        if (distance <= 0.05f) return true;
+
+        if (!Physics.Raycast(origin, direction / distance, out RaycastHit hit,
+            distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            return true;
+
+        return hit.transform == activeInteractable.transform ||
+               hit.transform.IsChildOf(activeInteractable.transform);
+    }
 
     public string ActivePrompt => CanInteract ? activeInteractable.Prompt : string.Empty;
 
