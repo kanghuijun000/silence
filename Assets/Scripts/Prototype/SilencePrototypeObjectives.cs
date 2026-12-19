@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -74,7 +75,13 @@ public sealed class SilencePrototypeInteraction : MonoBehaviour
 
     private void Update()
     {
-        if (SilencePrototypeGameState.IsPlaying && Input.GetKeyDown(KeyCode.F))
+        if (!SilencePrototypeGameState.IsPlaying) return;
+
+        if (activeInteractable == null || !activeInteractable.CanInteract ||
+            Vector3.Distance(transform.position, activeInteractable.transform.position) > 3.2f)
+            activeInteractable = SilencePrototypeInteractable.FindNearest(transform.position, 3.2f);
+
+        if (Input.GetKeyDown(KeyCode.F))
             Interact();
     }
 
@@ -101,6 +108,9 @@ public sealed class SilencePrototypeInteractable : MonoBehaviour
 {
     public enum InteractionType { AccessCard, PowerPanel }
 
+    private static readonly List<SilencePrototypeInteractable> ActiveItems =
+        new List<SilencePrototypeInteractable>();
+
     private InteractionType interactionType;
     private bool configured;
     private bool used;
@@ -115,6 +125,42 @@ public sealed class SilencePrototypeInteractable : MonoBehaviour
     {
         interactionType = type;
         configured = true;
+    }
+
+    private void OnEnable()
+    {
+        if (!ActiveItems.Contains(this))
+            ActiveItems.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        ActiveItems.Remove(this);
+    }
+
+    public static SilencePrototypeInteractable FindNearest(Vector3 position, float maxDistance)
+    {
+        SilencePrototypeInteractable nearest = null;
+        float nearestDistance = maxDistance;
+
+        for (int i = ActiveItems.Count - 1; i >= 0; i--)
+        {
+            var item = ActiveItems[i];
+            if (item == null || !item.CanInteract)
+            {
+                ActiveItems.RemoveAt(i);
+                continue;
+            }
+
+            float distance = Vector3.Distance(position, item.transform.position);
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                nearest = item;
+            }
+        }
+
+        return nearest;
     }
 
     private void Awake()
