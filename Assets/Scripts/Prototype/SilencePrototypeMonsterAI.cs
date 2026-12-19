@@ -207,14 +207,19 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     private void MoveTo(Vector3 destination)
     {
         if (Time.time < nextPathUpdate) return;
-        if (!NavMesh.SamplePosition(destination, out NavMeshHit hit, 3f, NavMesh.AllAreas))
-            return;
 
-        Vector3 navDestination = hit.position;
+        if (!TryFindReachableDestination(destination, out Vector3 navDestination))
+        {
+            // Keep the current valid route rather than replacing it with a partial
+            // path that would strand the monster on the wrong side of the atrium.
+            nextPathUpdate = Time.time + 0.65f;
+            return;
+        }
+
         bool destinationChanged = !hasRequestedDestination ||
                                   (navDestination - lastRequestedDestination).sqrMagnitude > 0.45f;
         bool pathNeedsRepair = !agent.hasPath ||
-                               agent.pathStatus == NavMeshPathStatus.PathInvalid;
+                               agent.pathStatus != NavMeshPathStatus.PathComplete;
 
         if (!destinationChanged && !pathNeedsRepair) return;
 
@@ -227,6 +232,41 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
             lastProgressPosition = transform.position;
             lastProgressAt = Time.time;
         }
+    }
+
+    private bool TryFindReachableDestination(Vector3 requested, out Vector3 result)
+    {
+        result = transform.position;
+        Vector3[] offsets =
+        {
+            Vector3.zero,
+            new Vector3(1.5f, 0f, 0f),
+            new Vector3(-1.5f, 0f, 0f),
+            new Vector3(0f, 0f, 1.5f),
+            new Vector3(0f, 0f, -1.5f),
+            new Vector3(3f, 0f, 0f),
+            new Vector3(-3f, 0f, 0f),
+            new Vector3(0f, 0f, 3f),
+            new Vector3(0f, 0f, -3f)
+        };
+
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            Vector3 candidate = requested + offsets[i];
+            if (!NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, agent.areaMask))
+                continue;
+
+            var candidatePath = new NavMeshPath();
+            if (!NavMesh.CalculatePath(agent.nextPosition, hit.position, agent.areaMask, candidatePath))
+                continue;
+            if (candidatePath.status != NavMeshPathStatus.PathComplete)
+                continue;
+
+            result = hit.position;
+            return true;
+        }
+
+        return false;
     }
 
     private void RecoverIfStuck()
