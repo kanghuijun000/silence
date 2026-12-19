@@ -13,6 +13,7 @@ public static class SilencePrototypeBootstrap
     {
         if (Object.FindFirstObjectByType<SilencePrototypeBootstrapMarker>() != null) return;
 
+        ConfigurePlatformRuntime();
         var root = new GameObject("SILENCE_PROTOTYPE_RUNTIME");
         root.AddComponent<SilencePrototypeBootstrapMarker>();
         BuildAtrium(root.transform);
@@ -23,6 +24,21 @@ public static class SilencePrototypeBootstrap
         BuildExit(root.transform);
         BuildRechargeStation(root.transform);
         BuildLighting(root.transform);
+    }
+
+
+    private static void ConfigurePlatformRuntime()
+    {
+        bool mobile = Application.isMobilePlatform;
+        Application.targetFrameRate = mobile ? 60 : 120;
+        QualitySettings.vSyncCount = mobile ? 0 : 1;
+        Screen.sleepTimeout = SleepTimeout.NeverSleep;
+        if (mobile)
+        {
+            // Avoid expensive full-resolution rendering on high-density phones.
+            float scale = Mathf.Clamp(Screen.dpi > 0f ? 220f / Screen.dpi : 1f, 0.72f, 1f);
+            ScalableBufferManager.ResizeBuffers(scale, scale);
+        }
     }
 
     private static void BuildAtrium(Transform root)
@@ -319,8 +335,8 @@ public static class SilencePrototypeBootstrap
         lightObject.transform.rotation = Quaternion.Euler(48, -32, 0);
         var light = lightObject.AddComponent<Light>();
         light.type = LightType.Directional;
-        light.intensity = 0.75f;
-        light.shadows = LightShadows.Soft;
+        light.intensity = Application.isMobilePlatform ? 0.62f : 0.75f;
+        light.shadows = Application.isMobilePlatform ? LightShadows.None : LightShadows.Soft;
 
         RenderSettings.ambientLight = new Color(0.22f, 0.24f, 0.27f);
         RenderSettings.fog = true;
