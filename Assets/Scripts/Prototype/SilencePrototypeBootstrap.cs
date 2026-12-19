@@ -460,10 +460,17 @@ public static class SilencePrototypeBootstrap
             var path = new NavMeshPath();
             bool calculated = NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path);
             bool complete = calculated && path.status == NavMeshPathStatus.PathComplete;
-            if (complete)
-                Debug.Log("[SILENCE NAV TEST] 1F -> " + floorNames[i] + " connected. Corners: " + path.corners.Length);
+
+            var reversePath = new NavMeshPath();
+            bool reverseCalculated = NavMesh.CalculatePath(end.position, start.position, NavMesh.AllAreas, reversePath);
+            bool reverseComplete = reverseCalculated && reversePath.status == NavMeshPathStatus.PathComplete;
+
+            if (complete && reverseComplete)
+                Debug.Log("[SILENCE NAV TEST] 1F ↔ " + floorNames[i] +
+                    " connected in both directions. Corners: " + path.corners.Length + "/" + reversePath.corners.Length);
             else
-                Debug.LogWarning("[SILENCE NAV TEST] 1F -> " + floorNames[i] + " is NOT fully connected. Status: " + path.status);
+                Debug.LogWarning("[SILENCE NAV TEST] 1F ↔ " + floorNames[i] +
+                    " connectivity failure. Forward: " + path.status + ", reverse: " + reversePath.status);
         }
     }
 
@@ -518,9 +525,14 @@ public static class SilencePrototypeBootstrap
 
         var agent = monster.AddComponent<UnityEngine.AI.NavMeshAgent>();
         agent.speed = 3.4f;
-        agent.angularSpeed = 220f;
-        agent.acceleration = 9f;
-        agent.stoppingDistance = 0.6f;
+        agent.angularSpeed = 260f;
+        agent.acceleration = 12f;
+        agent.stoppingDistance = 0.55f;
+        agent.radius = 0.36f;
+        agent.height = 1.8f;
+        agent.autoRepath = true;
+        agent.autoBraking = true;
+        agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
         monster.AddComponent<SilencePrototypeMonsterAI>().SetTarget(target);
     }
 
