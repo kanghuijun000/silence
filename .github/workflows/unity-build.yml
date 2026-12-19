@@ -53,9 +53,9 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const license = process.env.UNITY_LICENSE_INPUT || '';
-          const match = license.match(/<DeveloperData\\b[^>]*\\bValue\\s*=\\s*"([^"]*)"[^>]*\\/\\s*>/);
+          const match = license.match(/<DeveloperData\b[^>]*\bValue\s*=\s*"([^"]*)"[^>]*\/\s*>/);
           if (!match) {
-            const hasTag = /<DeveloperData\\b/i.test(license);
+            const hasTag = /<DeveloperData\b/i.test(license);
             console.error('::error::UNITY_LICENSE was received, but its DeveloperData XML element could not be parsed.');
             console.error('Safe diagnostics — total characters:', license.length);
             console.error('Safe diagnostics — DeveloperData element present:', hasTag ? 'yes' : 'no');
@@ -76,7 +76,7 @@ jobs:
           }
           const normalized = license.replace(match[0], '<DeveloperData Value="' + payload + '"/>');
           const delimiter = 'UNITY_LICENSE_EOF_' + require('crypto').randomBytes(16).toString('hex');
-          fs.appendFileSync(process.env.GITHUB_ENV, 'UNITY_LICENSE_NORMALIZED<<' + delimiter + '\\n' + normalized + '\\n' + delimiter + '\\n');
+          fs.appendFileSync(process.env.GITHUB_ENV, 'UNITY_LICENSE_NORMALIZED<<' + delimiter + '\n' + normalized + '\n' + delimiter + '\n');
           NODE
 
       - name: Cache CC0 environment models
