@@ -19,6 +19,7 @@ public static class SilencePrototypeBootstrap
         GameObject player = BuildPlayer(root.transform);
         BuildMonster(root.transform, player.transform);
         BuildExit(root.transform);
+        BuildRechargeStation(root.transform);
         BuildLighting(root.transform);
     }
 
@@ -135,6 +136,13 @@ public static class SilencePrototypeBootstrap
         exit.transform.localScale = new Vector3(2f, 0.35f, 2f);
         exit.GetComponent<Renderer>().sharedMaterial = MakeMaterial(new Color(0.12f, 0.28f, 0.18f), 0.55f);
         exit.AddComponent<SilencePrototypeExit>();
+    }
+
+    private static void BuildRechargeStation(Transform root)
+    {
+        var station = CreateBlock("Sensor Recharge Station", new Vector3(8.5f, 4.48f, 0f),
+            new Vector3(1.25f, 0.42f, 1.25f), MakeMaterial(new Color(0.72f, 0.48f, 0.12f), 0.35f), root);
+        station.AddComponent<SilencePrototypeRechargeStation>();
     }
 
     private static void BuildLighting(Transform root)
