@@ -14,6 +14,7 @@ public static class SilencePrototypeBootstrap
     {
         if (Object.FindFirstObjectByType<SilencePrototypeBootstrapMarker>() != null) return;
 
+        SilencePrototypeGameState.Reset();
         ConfigurePlatformRuntime();
         var root = new GameObject("SILENCE_PROTOTYPE_RUNTIME");
         root.AddComponent<SilencePrototypeBootstrapMarker>();
@@ -384,7 +385,7 @@ public static class SilencePrototypeBootstrap
         agent.speed = 3.4f;
         agent.angularSpeed = 220f;
         agent.acceleration = 9f;
-        agent.stoppingDistance = 1.6f;
+        agent.stoppingDistance = 0.6f;
         monster.AddComponent<SilencePrototypeMonsterAI>().SetTarget(target);
     }
 
