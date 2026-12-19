@@ -93,6 +93,27 @@ public static class SilencePrototypeBootstrap
         cameraObject.AddComponent<Camera>();
         cameraObject.AddComponent<AudioListener>();
         player.AddComponent<SilencePrototypePlayerController>();
+        return player;
+    }
+
+    private static void BuildMonster(Transform root, Transform target)
+    {
+        var monster = new GameObject("Monster - AI Greybox");
+        monster.transform.SetParent(root);
+        monster.transform.position = new Vector3(0, 0f, 8.5f);
+        var visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        visual.name = "Temporary monster visual";
+        visual.transform.SetParent(monster.transform);
+        visual.transform.localPosition = new Vector3(0, 1f, 0);
+        Object.Destroy(visual.GetComponent<Collider>());
+        var material = MakeMaterial(new Color(0.12f, 0.035f, 0.04f), 0.75f);
+        visual.GetComponent<Renderer>().sharedMaterial = material;
+        var agent = monster.AddComponent<UnityEngine.AI.NavMeshAgent>();
+        agent.speed = 3.4f;
+        agent.angularSpeed = 220f;
+        agent.acceleration = 9f;
+        agent.stoppingDistance = 1.6f;
+        monster.AddComponent<SilencePrototypeMonsterAI>().SetTarget(target);
     }
 
     private static void BuildLighting(Transform root)
