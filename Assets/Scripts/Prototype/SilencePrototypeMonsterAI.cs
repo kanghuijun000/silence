@@ -244,17 +244,19 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     private void OnNoiseHeard(Vector3 position, float radius)
     {
         if (!agent.isOnNavMesh) return;
-        if (Vector3.Distance(transform.position, position) > radius) return;
+        float floorPenalty = Mathf.Abs(transform.position.y - position.y) * 1.5f;
+        float effectiveDistance = Vector3.Distance(transform.position, position) + floorPenalty;
+        if (effectiveDistance > radius) return;
 
         // Repeated audible events build arousal; one isolated sound is only a clue.
         if (Time.time - lastNoiseEventAt <= 3f)
             Excitement = Mathf.Clamp(Excitement + 1.8f + Mathf.Clamp(radius / 15f * 0.8f, 0f, 1.2f), 0f, 100f);
         lastNoiseEventAt = Time.time;
         arousalDecayStart = Time.time + 8f;
-
-        if (state == MonsterState.Chase) return;
         lastHeardPosition = position;
         lastHeardAt = Time.time;
+
+        if (state == MonsterState.Chase) return;
         investigatePosition = position;
         investigateEndsAt = Time.time + 10f;
         state = MonsterState.Investigate;
