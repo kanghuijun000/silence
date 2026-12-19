@@ -160,11 +160,25 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
                     MoveTo(target.position);
                 else
                 {
-                    MoveTo(lastSeenPosition);
-                    if (Time.time - lastSeenAt > loseSightGrace && HasArrived())
+                    // If the player made an audible sound after breaking line
+                    // of sight, investigate that newer clue instead of walking
+                    // back to an outdated visual position.
+                    bool hasNewerNoiseClue = lastHeardAt > lastSeenAt &&
+                                              Time.time - lastHeardAt < 8f;
+                    Vector3 chaseClue = hasNewerNoiseClue ? lastHeardPosition : lastSeenPosition;
+                    float lastClueAt = hasNewerNoiseClue ? lastHeardAt : lastSeenAt;
+                    MoveTo(chaseClue);
+
+                    if (Time.time - lastClueAt > loseSightGrace && HasArrived())
+                    {
+                        lastSeenPosition = chaseClue;
                         BeginSearch();
-                    else if (Time.time - lastSeenAt > loseSightGrace + 2.5f)
+                    }
+                    else if (Time.time - lastClueAt > loseSightGrace + 2.5f)
+                    {
+                        lastSeenPosition = chaseClue;
                         BeginSearch();
+                    }
                 }
                 break;
             case MonsterState.Search:
