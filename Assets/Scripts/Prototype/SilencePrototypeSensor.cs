@@ -44,6 +44,7 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
                 charges++;
                 ShowMessage("감지기 충전 중 · " + charges + "/" + MaxCharges, 1.1f);
                 SilencePrototypeNoise.Emit(transform.position, 4.5f);
+                SilencePrototypeAudio.PlayCharge();
             }
 
             if (charges >= MaxCharges)
@@ -101,6 +102,7 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
         SilencePrototypeMonsterAI.Instance?.SetDetected(true);
         wasDetected = true;
         SilencePrototypeNoise.Emit(transform.position, 18f);
+        SilencePrototypeAudio.PlayDetector();
     }
 
     private void ShowMessage(string message, float duration)
