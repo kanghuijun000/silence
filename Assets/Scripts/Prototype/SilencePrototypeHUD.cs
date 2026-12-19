@@ -10,6 +10,8 @@ using UnityEngine.SceneManagement;
 public sealed class SilencePrototypeHUD : MonoBehaviour
 {
     public static bool IsActive { get; private set; }
+    public static float TouchSafeBottom { get; private set; }
+    public static float TouchSafeTop { get; private set; }
     private static RectTransform interactionButtonRect;
 
     public static bool IsTouchOnInteractionButton(Vector2 screenPoint)
@@ -27,6 +29,9 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
     private Canvas canvas;
     private RectTransform safeAreaRoot;
     private Rect lastSafeArea;
+    private RectTransform statusPanelRect;
+    private RectTransform mapPanelRect;
+    private RectTransform survivalPanelRect;
     private Text floorText;
     private Text batteryText;
     private Text objectiveText;
@@ -100,6 +105,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         BuildInteractionButton();
         BuildStartPausePanels();
         BuildEndPanel();
+        UpdateTouchSafeMargins();
     }
 
     private void BuildTopLeft()
@@ -108,6 +114,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
             new Vector2(390f, 118f), new Vector2(28f, -28f),
             new Color(0.015f, 0.025f, 0.032f, 0.82f));
+        statusPanelRect = panel.GetComponent<RectTransform>();
 
         CreateText(panel, "SILENCE", 27, FontStyle.Bold, TextAnchor.MiddleLeft,
             new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -12f),
@@ -138,6 +145,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
             new Vector2(176f, 176f), new Vector2(-28f, -28f),
             new Color(0.015f, 0.025f, 0.032f, 0.78f));
+        mapPanelRect = mapPanel.GetComponent<RectTransform>();
 
         CreateText(mapPanel, "RADAR", 15, FontStyle.Bold, TextAnchor.UpperCenter,
             new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -8f),
@@ -155,6 +163,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
             new Vector2(430f, 112f), new Vector2(28f, 28f),
             new Color(0.015f, 0.025f, 0.032f, 0.82f));
+        survivalPanelRect = leftPanel.GetComponent<RectTransform>();
 
         staminaText = CreateText(leftPanel, "스태미나 100%", 18, FontStyle.Bold, TextAnchor.MiddleLeft,
             new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -12f),
@@ -288,6 +297,20 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         endPanel.gameObject.SetActive(false);
     }
 
+    private void UpdateTouchSafeMargins()
+    {
+        float scale = canvas != null ? canvas.scaleFactor : 1f;
+        float bottomHeight = Mathf.Max(
+            survivalPanelRect != null ? survivalPanelRect.rect.height : 0f,
+            actionPanel != null ? actionPanel.rect.height : 0f);
+        float topHeight = Mathf.Max(
+            statusPanelRect != null ? statusPanelRect.rect.height : 0f,
+            mapPanelRect != null ? mapPanelRect.rect.height : 0f);
+
+        TouchSafeBottom = bottomHeight * scale + 18f;
+        TouchSafeTop = topHeight * scale + 18f;
+    }
+
     private void ApplySafeArea()
     {
         if (safeAreaRoot == null || Screen.width <= 0 || Screen.height <= 0) return;
@@ -299,6 +322,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         safeAreaRoot.offsetMin = Vector2.zero;
         safeAreaRoot.offsetMax = Vector2.zero;
         lastSafeArea = safe;
+        UpdateTouchSafeMargins();
     }
 
     private void Update()
