@@ -24,13 +24,20 @@
 - 경사 충돌면과 시각적 발판을 분리한 연속 계단 이동 실험
 - PC 키보드/마우스 및 기본 Android 터치 이동/시점 입력
 - NavMesh 기반 임시 괴물 추적 회색박스
+- 5회 충전/5초 탐지 감지기, 미니맵 표시, 상층 탈출 트리거
+- URP 에셋 자동 생성 및 Graphics/Quality 파이프라인 설정 스크립트
 - 시작 씬과 Windows/Android 빌드 진입점
+- GitHub Actions Windows/Android 빌드 워크플로
 
-현재 괴물은 AI 경로 검증용 캡슐이며 최종 캐릭터가 아닙니다. 감지기, 미니맵, 흥분도, 완성된 추격 상태, 탈출 목표, 실제 환경 에셋 및 최종 UI는 아직 구현/검증 단계가 아닙니다.
+현재 괴물은 AI 경로 검증용 캡슐이며 최종 캐릭터가 아닙니다. 흥분도, 완성된 배회/소리 조사/시야 추격 AI, 충전기, 정식 탈출 진행 시스템, 실제 환경/괴물 에셋 및 최종 UI는 아직 구현/검증 단계가 아닙니다.
 
 ## 프로젝트 열기
 
 Unity Hub에서 이 저장소를 내려받은 뒤 저장소 루트를 프로젝트로 엽니다. Unity 6 에디터와 Android Build Support가 필요합니다. Unity Editor에서 패키지 임포트 및 스크립트 컴파일이 끝난 뒤 `SilencePrototype` 씬을 실행합니다.
+
+## 빌드 자동화
+
+Windows와 Android 빌드 workflow가 추가되었습니다. 실제 빌드를 실행하려면 GitHub Actions secret `UNITY_LICENSE` 설정이 필요합니다. 자세한 내용은 [Docs/BUILD_PIPELINE.md](Docs/BUILD_PIPELINE.md)를 확인하세요.
 
 ## 검증 상태
 
