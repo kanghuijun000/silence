@@ -34,10 +34,19 @@ public sealed class SilenceAssetValidator : IPreprocessBuildWithReport
         int ready = 0;
         foreach (string resource in EnvironmentResources)
         {
-            if (Resources.Load<GameObject>(resource) != null)
+            GameObject model = Resources.Load<GameObject>(resource);
+            if (model != null)
             {
-                ready++;
-                Debug.Log("[SILENCE ASSET] Ready: " + resource);
+                Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length > 0)
+                {
+                    ready++;
+                    Debug.Log("[SILENCE ASSET] Ready: " + resource + " · renderers " + renderers.Length);
+                }
+                else
+                {
+                    Debug.LogWarning("[SILENCE ASSET] Imported model has no Renderer: " + resource);
+                }
             }
             else
             {
