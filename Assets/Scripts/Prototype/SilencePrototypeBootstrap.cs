@@ -97,10 +97,10 @@ public static class SilencePrototypeBootstrap
         }
 
         // Continuous walkable ramp collision. Visible treads sit above it.
-        BuildRamp(new Vector3(-6.5f, 2.0f, -7.0f), 8.5f, 4.2f, 2.8f, concrete, dark, root);
-        BuildRamp(new Vector3(-6.5f, 6.2f, -7.0f), -8.5f, 4.2f, 2.8f, concrete, dark, root);
-        BuildRamp(new Vector3(-6.5f, 10.4f, -7.0f), 8.5f, 4.2f, 2.8f, concrete, dark, root);
-        BuildRamp(new Vector3(-6.5f, 14.6f, -7.0f), -8.5f, 4.2f, 2.8f, concrete, dark, root);
+        BuildRamp(new Vector3(-6.5f, 2.0f, -7.0f), 8.5f, 4.2f, 2.8f, concrete, dark, rail, root);
+        BuildRamp(new Vector3(-6.5f, 6.2f, -7.0f), -8.5f, 4.2f, 2.8f, concrete, dark, rail, root);
+        BuildRamp(new Vector3(-6.5f, 10.4f, -7.0f), 8.5f, 4.2f, 2.8f, concrete, dark, rail, root);
+        BuildRamp(new Vector3(-6.5f, 14.6f, -7.0f), -8.5f, 4.2f, 2.8f, concrete, dark, rail, root);
 
         // Simple structural columns help judge scale and sight lines.
         for (int floor = 0; floor < 5; floor++)
@@ -149,7 +149,8 @@ public static class SilencePrototypeBootstrap
             new Vector3(0.24f, 0.35f, 3f), material, root);
     }
 
-    private static void BuildRamp(Vector3 center, float run, float rise, float width, Material rampMat, Material treadMat, Transform root)
+    private static void BuildRamp(Vector3 center, float run, float rise, float width,
+        Material rampMat, Material treadMat, Material railMat, Transform root)
     {
         float length = Mathf.Sqrt(run * run + rise * rise);
         float angle = Mathf.Atan2(rise, run) * Mathf.Rad2Deg;
@@ -163,6 +164,24 @@ public static class SilencePrototypeBootstrap
             var tread = CreateBlock("Visual stair tread", center + new Vector3(t * run, t * rise + 0.067f, 0),
                 new Vector3(Mathf.Abs(run) / steps + 0.08f, 0.18f, width), treadMat, root);
             Object.Destroy(tread.GetComponent<Collider>());
+        }
+
+        // Continuous handrails follow the same rise/run as the ramp. Vertical
+        // posts are spaced along both sides so the stair route reads clearly.
+        float railOffsetZ = width * 0.5f + 0.12f;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var handrail = CreateBlock("Stair handrail", center + new Vector3(0f, 1.107f, side * railOffsetZ),
+                new Vector3(length, 0.12f, 0.12f), railMat, root);
+            handrail.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+
+            for (int post = 0; post <= 5; post++)
+            {
+                float t = post / 5f - 0.5f;
+                CreateBlock("Stair handrail support", center + new Vector3(t * run,
+                    t * rise + 0.632f, side * railOffsetZ),
+                    new Vector3(0.12f, 0.95f, 0.12f), railMat, root);
+            }
         }
     }
 
