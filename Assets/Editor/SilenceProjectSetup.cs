@@ -104,10 +104,10 @@ public static class SilenceProjectSetup
         PlayerSettings.productName = "SILENCE";
         PlayerSettings.colorSpace = ColorSpace.Linear;
 
-        // WebGL PWA: use the project template and avoid server-specific Brotli/Gzip
-        // response-header requirements on simple static hosting.
+        // WebGL PWA: Gzip keeps downloads reasonably small; fallback supports static
+        // hosts that do not provide the expected Content-Encoding response header.
         PlayerSettings.WebGL.template = "PROJECT:SilencePWA";
-        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;
 
         AssetDatabase.SaveAssets();
