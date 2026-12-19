@@ -85,6 +85,43 @@ public static class SilencePrototypeBootstrap
         surface.collectObjects = CollectObjects.All;
         surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
         surface.BuildNavMesh();
+        ValidateFloorConnectivity();
+    }
+
+    private static void ValidateFloorConnectivity()
+    {
+        // These points sit on the open floor wings, away from the ramp edges.
+        // The check runs immediately after the runtime bake and reports whether
+        // the same NavMesh island can reach all three levels.
+        Vector3[] checkpoints =
+        {
+            new Vector3(0f, 0.1f, -8.5f),
+            new Vector3(8.5f, 4.3f, 0f),
+            new Vector3(0f, 8.5f, 8.5f)
+        };
+
+        if (!NavMesh.SamplePosition(checkpoints[0], out NavMeshHit start, 2f, NavMesh.AllAreas))
+        {
+            Debug.LogWarning("[SILENCE NAV TEST] Could not sample the first-floor start point.");
+            return;
+        }
+
+        for (int i = 1; i < checkpoints.Length; i++)
+        {
+            if (!NavMesh.SamplePosition(checkpoints[i], out NavMeshHit end, 2f, NavMesh.AllAreas))
+            {
+                Debug.LogWarning("[SILENCE NAV TEST] Could not sample floor " + (i + 1) + " checkpoint.");
+                continue;
+            }
+
+            var path = new NavMeshPath();
+            bool calculated = NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path);
+            bool complete = calculated && path.status == NavMeshPathStatus.PathComplete;
+            if (complete)
+                Debug.Log("[SILENCE NAV TEST] Floor 1 -> Floor " + (i + 1) + " connected. Corners: " + path.corners.Length);
+            else
+                Debug.LogWarning("[SILENCE NAV TEST] Floor 1 -> Floor " + (i + 1) + " is NOT fully connected. Status: " + path.status);
+        }
     }
 
     private static GameObject BuildPlayer(Transform root)
