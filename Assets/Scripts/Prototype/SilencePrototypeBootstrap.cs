@@ -17,6 +17,7 @@ public static class SilencePrototypeBootstrap
         root.AddComponent<SilencePrototypeBootstrapMarker>();
         BuildAtrium(root.transform);
         BuildNavigation(root.transform);
+        BuildHospitalDressing(root.transform);
         GameObject player = BuildPlayer(root.transform);
         BuildMonster(root.transform, player.transform);
         BuildExit(root.transform);
@@ -78,6 +79,134 @@ public static class SilencePrototypeBootstrap
                 new Vector3(Mathf.Abs(run) / steps + 0.08f, 0.18f, width), treadMat, root);
             Object.Destroy(tread.GetComponent<Collider>());
         }
+    }
+
+
+    private static void BuildHospitalDressing(Transform root)
+    {
+        var wall = MakeMaterial(new Color(0.34f, 0.37f, 0.38f), 0.88f);
+        var wallAccent = MakeMaterial(new Color(0.12f, 0.19f, 0.21f), 0.72f);
+        var tile = MakeMaterial(new Color(0.48f, 0.50f, 0.49f), 0.48f);
+        var metal = MakeMaterial(new Color(0.22f, 0.25f, 0.27f), 0.28f);
+        var mattress = MakeMaterial(new Color(0.66f, 0.68f, 0.65f), 0.94f);
+        var sheet = MakeMaterial(new Color(0.36f, 0.43f, 0.44f), 0.9f);
+        var glass = MakeMaterial(new Color(0.12f, 0.23f, 0.26f), 0.18f);
+        var warning = MakeMaterial(new Color(0.42f, 0.055f, 0.035f), 0.55f);
+        var lightMat = MakeMaterial(new Color(0.72f, 0.78f, 0.76f), 0.2f);
+
+        for (int floor = 0; floor < 3; floor++)
+        {
+            float y = floor * 4.2f;
+
+            // Enclose each level as a hospital floor while leaving the central
+            // atrium completely open between floors.
+            CreateVisualBlock("Hospital outer north wall", new Vector3(0, y + 2.1f, 12f),
+                new Vector3(22f, 4.2f, 0.28f), wall, root);
+            CreateVisualBlock("Hospital outer south wall", new Vector3(0, y + 2.1f, -12f),
+                new Vector3(22f, 4.2f, 0.28f), wall, root);
+            CreateVisualBlock("Hospital outer east wall", new Vector3(12f, y + 2.1f, 0),
+                new Vector3(0.28f, 4.2f, 24f), wall, root);
+            CreateVisualBlock("Hospital outer west wall", new Vector3(-12f, y + 2.1f, 0),
+                new Vector3(0.28f, 4.2f, 24f), wall, root);
+
+            // Dark wall protection strips and repeated ceiling fixtures establish
+            // a recognizable institutional scale without adding NavMesh blockers.
+            CreateVisualBlock("Wall protection strip north", new Vector3(0, y + 0.82f, 11.82f),
+                new Vector3(21.5f, 0.22f, 0.08f), wallAccent, root);
+            CreateVisualBlock("Wall protection strip south", new Vector3(0, y + 0.82f, -11.82f),
+                new Vector3(21.5f, 0.22f, 0.08f), wallAccent, root);
+
+            for (int x = -1; x <= 1; x++)
+            {
+                Vector3 fixturePos = new Vector3(x * 6.2f, y + 3.88f, 0f);
+                CreateVisualBlock("Recessed ceiling light", fixturePos,
+                    new Vector3(2.2f, 0.08f, 0.34f), lightMat, root);
+            }
+
+            // Ward beds and bedside equipment on the broad north/south wings.
+            BuildWardBed(new Vector3(6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
+            BuildWardBed(new Vector3(-6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
+            BuildWardBed(new Vector3(6.7f, y, -8.1f), 180f, metal, mattress, sheet, root);
+
+            // Observation windows, service cabinets and a nurses' station.
+            CreateVisualBlock("Observation window", new Vector3(11.78f, y + 2.35f, 3.1f),
+                new Vector3(0.06f, 1.15f, 2.6f), glass, root);
+            CreateVisualBlock("Medical supply cabinet", new Vector3(9.8f, y + 0.95f, 2.4f),
+                new Vector3(0.75f, 1.9f, 0.55f), wallAccent, root);
+            CreateVisualBlock("Nurses station counter", new Vector3(8.0f, y + 0.62f, -1.8f),
+                new Vector3(3.1f, 1.05f, 1.0f), tile, root);
+            CreateVisualBlock("Nurses station monitor", new Vector3(8.0f, y + 1.45f, -1.65f),
+                new Vector3(0.72f, 0.58f, 0.12f), metal, root);
+
+            // A red emergency indicator anchors each level visually.
+            CreateVisualBlock("Emergency indicator", new Vector3(-11.72f, y + 3.35f, -2.5f),
+                new Vector3(0.08f, 0.28f, 0.75f), warning, root);
+
+            AddHospitalLight(new Vector3(-7.5f, y + 3.45f, 7.5f), 1.35f, 9f, root);
+            AddHospitalLight(new Vector3(7.5f, y + 3.45f, 7.5f), 1.25f, 9f, root);
+            AddHospitalLight(new Vector3(7.5f, y + 3.45f, -7.5f), 1.15f, 8f, root);
+        }
+
+        // A visible vertical core at the atrium edge makes each floor read as
+        // part of one continuous building rather than disconnected arenas.
+        for (int floor = 0; floor < 3; floor++)
+        {
+            float y = floor * 4.2f;
+            CreateVisualBlock("Atrium level marker panel", new Vector3(0f, y + 1.9f, 4.72f),
+                new Vector3(2.2f, 2.5f, 0.12f), wallAccent, root);
+        }
+    }
+
+    private static void BuildWardBed(Vector3 floorPosition, float yaw, Material frame,
+        Material mattress, Material sheet, Transform root)
+    {
+        Quaternion rotation = Quaternion.Euler(0f, yaw, 0f);
+        Vector3 right = rotation * Vector3.right;
+        Vector3 forward = rotation * Vector3.forward;
+
+        CreateVisualBlock("Hospital bed frame", floorPosition + Vector3.up * 0.28f,
+            new Vector3(1.12f, 0.16f, 2.25f), frame, root).transform.rotation = rotation;
+        CreateVisualBlock("Hospital mattress", floorPosition + Vector3.up * 0.48f,
+            new Vector3(1.02f, 0.22f, 2.12f), mattress, root).transform.rotation = rotation;
+        CreateVisualBlock("Folded hospital sheet", floorPosition + Vector3.up * 0.61f + forward * 0.18f,
+            new Vector3(0.96f, 0.055f, 1.25f), sheet, root).transform.rotation = rotation;
+        CreateVisualBlock("Hospital pillow", floorPosition + Vector3.up * 0.63f - forward * 0.76f,
+            new Vector3(0.68f, 0.12f, 0.38f), mattress, root).transform.rotation = rotation;
+        CreateVisualBlock("Bed headboard", floorPosition + Vector3.up * 0.72f - forward * 1.13f,
+            new Vector3(1.16f, 0.9f, 0.12f), frame, root).transform.rotation = rotation;
+
+        for (int side = -1; side <= 1; side += 2)
+        {
+            CreateVisualBlock("Bed support leg", floorPosition + Vector3.up * 0.14f + right * (0.43f * side) + forward * 0.82f,
+                new Vector3(0.09f, 0.28f, 0.09f), frame, root);
+            CreateVisualBlock("Bed rail", floorPosition + Vector3.up * 0.78f + right * (0.53f * side),
+                new Vector3(0.07f, 0.12f, 1.6f), frame, root).transform.rotation = rotation;
+        }
+
+        CreateVisualBlock("Bedside cabinet", floorPosition + Vector3.up * 0.42f + right * 0.95f,
+            new Vector3(0.52f, 0.82f, 0.58f), frame, root).transform.rotation = rotation;
+    }
+
+    private static void AddHospitalLight(Vector3 position, float intensity, float range, Transform root)
+    {
+        var lightObject = new GameObject("Hospital ceiling point light");
+        lightObject.transform.SetParent(root);
+        lightObject.transform.position = position;
+        var light = lightObject.AddComponent<Light>();
+        light.type = LightType.Point;
+        light.color = new Color(0.72f, 0.82f, 0.82f);
+        light.intensity = intensity;
+        light.range = range;
+        light.shadows = LightShadows.None;
+    }
+
+    private static GameObject CreateVisualBlock(string name, Vector3 position, Vector3 scale,
+        Material material, Transform parent)
+    {
+        var block = CreateBlock(name, position, scale, material, parent);
+        var collider = block.GetComponent<Collider>();
+        if (collider != null) Object.Destroy(collider);
+        return block;
     }
 
     private static void BuildNavigation(Transform root)
