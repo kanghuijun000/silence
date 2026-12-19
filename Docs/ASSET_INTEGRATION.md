@@ -4,7 +4,7 @@
 
 기존 프로젝트의 `environment-assets.js`에 CC0로 명시된 Tevy.dev GLB 모델을 새 Unity 프로젝트에서도 사용한다.
 
-- `com.unity.cloud.gltfast`로 GLB를 Unity GameObject 에셋으로 임포트한다.
+- Unity glTFast 6.21.0으로 GLB를 Unity GameObject 에셋으로 임포트한다.
 - Unity Editor를 처음 열면 누락 모델 다운로드를 한 번 자동 시도한다.
 - 수동 재시도 메뉴: `SILENCE → Assets → Download CC0 Environment Models`
 - GitHub Actions 빌드도 `Tools/download-cc0-assets.sh`로 빌드 전에 모델을 준비한다.
