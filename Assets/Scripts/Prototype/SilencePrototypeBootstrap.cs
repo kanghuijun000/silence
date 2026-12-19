@@ -993,6 +993,9 @@ public sealed class SilencePrototypeApplicationLifecycle : MonoBehaviour
         // Do not resume gameplay automatically after returning from another
         // app. Keep the pause screen active so the player explicitly resumes.
         if (pausedByOperatingSystem)
+        {
             pausedByOperatingSystem = false;
+            SilencePrototypeObjectives.SetMessage("복귀했습니다. 재개 버튼을 눌러 계속하세요.", 4f);
+        }
     }
 }
