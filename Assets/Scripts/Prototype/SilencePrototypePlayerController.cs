@@ -21,6 +21,8 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
     private float pitch;
     private float verticalVelocity;
     private Vector2 touchMove;
+    private int moveFingerId = -1;
+    private Vector2 moveTouchOrigin;
     private float nextFootstepNoise;
     private bool mobileRunEnabled;
     private float stamina = 1f;
@@ -99,18 +101,45 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
     private Vector2 ReadTouchMove()
     {
         touchMove = Vector2.zero;
-        if (Input.touchCount == 0) return touchMove;
+        if (Input.touchCount == 0)
+        {
+            moveFingerId = -1;
+            return touchMove;
+        }
+
+        if (moveFingerId < 0)
+        {
+            foreach (Touch touch in Input.touches)
+            {
+                bool inMoveArea = touch.position.x < Screen.width * 0.48f &&
+                                  touch.position.y > 150f &&
+                                  touch.position.y < Screen.height - 150f;
+                if (inMoveArea && touch.phase == TouchPhase.Began)
+                {
+                    moveFingerId = touch.fingerId;
+                    moveTouchOrigin = touch.position;
+                    break;
+                }
+            }
+        }
+
+        if (moveFingerId < 0) return touchMove;
 
         foreach (Touch touch in Input.touches)
         {
-            if (touch.position.x < Screen.width * 0.48f && touch.position.y > 150f && touch.position.y < Screen.height - 150f)
+            if (touch.fingerId != moveFingerId) continue;
+            if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
             {
-                Vector2 normalized = new Vector2(
-                    (touch.position.x - Screen.width * 0.22f) / (Screen.width * 0.18f),
-                    (touch.position.y - Screen.height * 0.22f) / (Screen.height * 0.18f));
-                touchMove = Vector2.ClampMagnitude(normalized, 1f);
+                moveFingerId = -1;
+                return Vector2.zero;
             }
+
+            Vector2 delta = touch.position - moveTouchOrigin;
+            touchMove = Vector2.ClampMagnitude(delta / 90f, 1f);
+            return touchMove;
         }
+
+        moveFingerId = -1;
         return touchMove;
     }
 
