@@ -54,11 +54,33 @@ public sealed class SilenceAssetValidator : IPreprocessBuildWithReport
             }
         }
 
-        bool monsterReady = Resources.Load<GameObject>("Silence/Characters/Monster") != null;
+        GameObject monsterPrefab = Resources.Load<GameObject>("Silence/Characters/Monster");
+        bool monsterModelReady = monsterPrefab != null;
+        bool monsterRendererReady = false;
+        bool monsterAnimatorReady = false;
+
+        if (monsterPrefab != null)
+        {
+            monsterRendererReady = monsterPrefab.GetComponentsInChildren<Renderer>(true).Length > 0;
+            Animator[] animators = monsterPrefab.GetComponentsInChildren<Animator>(true);
+            foreach (Animator animator in animators)
+            {
+                if (animator != null && animator.runtimeAnimatorController != null &&
+                    animator.runtimeAnimatorController.animationClips.Length > 0)
+                {
+                    monsterAnimatorReady = true;
+                    break;
+                }
+            }
+        }
+
         Debug.Log("[SILENCE ASSET] Environment assets ready: " + ready + "/" + EnvironmentResources.Length);
-        Debug.Log(monsterReady
-            ? "[SILENCE ASSET] Rigged monster prefab is ready."
-            : "[SILENCE ASSET] Rigged monster prefab is missing; capsule fallback remains.");
+        Debug.Log("[SILENCE ASSET] Monster model: " + (monsterModelReady ? "present" : "missing") +
+            " · renderers: " + (monsterRendererReady ? "ready" : "missing") +
+            " · Animator + clips: " + (monsterAnimatorReady ? "ready" : "missing"));
+
+        if (!monsterModelReady || !monsterRendererReady || !monsterAnimatorReady)
+            Debug.LogWarning("[SILENCE ASSET] Final monster model/rig/animation is incomplete; the temporary fallback remains active.");
     }
 
     public void OnPreprocessBuild(BuildReport report)
