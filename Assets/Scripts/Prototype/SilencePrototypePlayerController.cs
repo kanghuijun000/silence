@@ -7,8 +7,12 @@ using UnityEngine;
 [RequireComponent(typeof(CharacterController))]
 public sealed class SilencePrototypePlayerController : MonoBehaviour
 {
-    [SerializeField] private float walkSpeed = 3.2f;
-    [SerializeField] private float runSpeed = 5.1f;
+    [SerializeField] private float walkSpeed = 2.35f;
+    [SerializeField] private float runSpeed = 5.0f;
+    [SerializeField] private float floodedWalkSpeed = 1.72f;
+    [SerializeField] private float floodedRunSpeed = 3.75f;
+    [SerializeField] private float staminaRunSeconds = 3f;
+    [SerializeField] private float staminaRecoverySeconds = 10f;
     [SerializeField] private float lookSensitivity = 0.12f;
     [SerializeField] private float gravity = -18f;
 
@@ -19,9 +23,14 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
     private Vector2 touchMove;
     private float nextFootstepNoise;
     private bool mobileRunEnabled;
+    private float stamina = 1f;
+    private bool sprintExhausted;
 
     public bool IsMoving { get; private set; }
     public bool IsRunning { get; private set; }
+    public float Stamina => stamina;
+    public bool IsSprintExhausted => sprintExhausted;
+    public int CurrentFloorIndex => Mathf.Clamp(Mathf.RoundToInt(transform.position.y / 4.2f), 0, 4);
 
     public void SetMobileRun(bool enabled) => mobileRunEnabled = enabled;
 
@@ -41,8 +50,25 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
         move = Vector2.ClampMagnitude(move, 1f);
 
         IsMoving = move.sqrMagnitude > 0.04f;
-        IsRunning = IsMoving && (Input.GetKey(KeyCode.LeftShift) || mobileRunEnabled);
-        float speed = IsRunning ? runSpeed : walkSpeed;
+        bool runHeld = Input.GetKey(KeyCode.LeftShift) || mobileRunEnabled;
+        bool wantsRun = IsMoving && runHeld && !sprintExhausted && stamina > 0.001f;
+
+        if (wantsRun)
+        {
+            stamina = Mathf.Max(0f, stamina - Time.deltaTime / staminaRunSeconds);
+            if (stamina <= 0f) sprintExhausted = true;
+        }
+        else
+        {
+            stamina = Mathf.Min(1f, stamina + Time.deltaTime / staminaRecoverySeconds);
+            if (!runHeld && stamina > 0.001f) sprintExhausted = false;
+        }
+
+        IsRunning = wantsRun;
+        bool flooded = CurrentFloorIndex == 3;
+        float speed = flooded
+            ? (IsRunning ? floodedRunSpeed : floodedWalkSpeed)
+            : (IsRunning ? runSpeed : walkSpeed);
         Vector3 horizontal = transform.right * move.x + transform.forward * move.y;
 
         if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
@@ -56,7 +82,9 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
     private void EmitFootstepNoise()
     {
         if (!IsMoving || !controller.isGrounded || Time.time < nextFootstepNoise) return;
-        nextFootstepNoise = Time.time + (IsRunning ? 0.48f : 0.82f);
+        nextFootstepNoise = Time.time + (CurrentFloorIndex == 3
+            ? (IsRunning ? 0.46f : 0.9f)
+            : (IsRunning ? 0.34f : 0.72f));
         SilencePrototypeNoise.Emit(transform.position, IsRunning ? 13f : 6f);
     }
 
