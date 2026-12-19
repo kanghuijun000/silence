@@ -61,7 +61,7 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
         GUI.Box(new Rect(margin, margin, 205f, 58f),
             "SILENCE  |  " + currentFloor + "층  |  감지기 " + charges + "/" + MaxCharges);
         if (Time.time < rechargeMessageUntil)
-            GUI.Label(new Rect(margin, margin + 126f, 200f, 24f), "감지기 충전 완료");
+            GUI.Label(new Rect(margin, margin + 136f, 200f, 24f), "감지기 충전 완료");
 
         string sensorLabel = IsActive ? "탐지 중..." : "감지기 사용 (E)";
         if (GUI.Button(new Rect(margin, margin + 66f, buttonWidth, buttonHeight), sensorLabel))
@@ -96,7 +96,7 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
         var monster = SilencePrototypeMonsterAI.Instance;
         if (monster == null) return;
 
-        Rect meter = new Rect(margin, margin + 142f, Mathf.Clamp(Screen.width * 0.42f, 170f, 270f), 22f);
+        Rect meter = new Rect(margin, margin + 164f, Mathf.Clamp(Screen.width * 0.42f, 170f, 270f), 22f);
         GUI.Box(meter, GUIContent.none);
         Rect fill = new Rect(meter.x + 3f, meter.y + 3f, (meter.width - 6f) * monster.Excitement / 100f, meter.height - 6f);
         Color previous = GUI.color;
@@ -104,7 +104,7 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
         GUI.DrawTexture(fill, Texture2D.whiteTexture);
         GUI.color = previous;
 
-        GUI.Label(new Rect(meter.x, meter.y + 24f, meter.width + 40f, 24f),
+        GUI.Label(new Rect(meter.x, meter.y + 26f, meter.width + 40f, 24f),
             "괴물 흥분도 " + Mathf.RoundToInt(monster.Excitement) + "  |  " + StateLabel(monster.State));
     }
 
