@@ -24,11 +24,13 @@ public static class SilencePrototypeBootstrap
         BuildHospitalDressing(root.transform);
         BuildObjectiveObjects(root.transform);
         GameObject player = BuildPlayer(root.transform);
-        BuildMonster(root.transform, player.transform);
+        GameObject monster = BuildMonster(root.transform, player.transform);
         BuildExit(root.transform);
         BuildRechargeStations(root.transform);
         BuildLighting(root.transform);
         SilencePrototypeAudio.Initialize(root.transform);
+        SilencePrototypeAudio.AttachPlayer(player.transform);
+        SilencePrototypeAudio.AttachMonster(monster.transform);
         var hud = root.AddComponent<SilencePrototypeHUD>();
         hud.Initialize(player.GetComponent<SilencePrototypePlayerController>(),
             player.GetComponent<SilencePrototypeSensor>());
@@ -495,7 +497,7 @@ public static class SilencePrototypeBootstrap
         return player;
     }
 
-    private static void BuildMonster(Transform root, Transform target)
+    private static GameObject BuildMonster(Transform root, Transform target)
     {
         var monster = new GameObject("Monster - AI Greybox");
         monster.transform.SetParent(root);
@@ -534,6 +536,7 @@ public static class SilencePrototypeBootstrap
         agent.autoBraking = true;
         agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
         monster.AddComponent<SilencePrototypeMonsterAI>().SetTarget(target);
+        return monster;
     }
 
     private static void BuildExit(Transform root)
