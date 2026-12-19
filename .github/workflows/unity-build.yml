@@ -46,6 +46,31 @@ jobs:
             exit 1
           fi
 
+      - name: Validate Unity license serial payload
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          node <<'NODE'
+          const license = process.env.UNITY_LICENSE || '';
+          const startKey = '<DeveloperData Value="';
+          const endKey = '"/>';
+          const start = license.indexOf(startKey) + startKey.length;
+          const end = license.indexOf(endKey, start);
+          if (start < startKey.length || end < 0) {
+            console.error('::error::UNITY_LICENSE does not contain the DeveloperData field required by game-ci/unity-builder@v4.');
+            process.exit(1);
+          }
+          const decoded = Buffer.from(license.slice(start, end), 'base64').toString('binary');
+          const serial = decoded.slice(4);
+          const validFormat = /^[A-Z0-9]{2}(?:-[A-Z0-9]{4}){5}$/.test(serial);
+          console.log('GameCI v4 license serial payload length:', serial.length);
+          console.log('GameCI v4 license serial format valid:', validFormat ? 'yes' : 'no');
+          if (!validFormat) {
+            console.error('::error::The supplied UNITY_LICENSE decodes to an invalid serial payload. Re-export the Unity Personal .ulf license and update the UNITY_LICENSE secret. The serial itself is intentionally not printed.');
+            process.exit(1);
+          }
+          NODE
+
       - name: Cache CC0 environment models
         uses: actions/cache@v4
         with:
