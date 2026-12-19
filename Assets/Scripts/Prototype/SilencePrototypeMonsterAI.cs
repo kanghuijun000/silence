@@ -16,7 +16,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     [SerializeField] private float sightDistance = 17f;
     [SerializeField] private float fieldOfView = 105f;
     [SerializeField] private float loseSightGrace = 2.8f;
-    [SerializeField] private float searchDuration = 7f;
+    [SerializeField] private float searchDuration = 12f;
     [SerializeField] private float stuckRecoveryDelay = 2.5f;
     [SerializeField] private float minimumProgressDistance = 0.2f;
 
@@ -32,6 +32,11 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     private bool sensorHighlight;
     private float nextPathUpdate;
     private float lastSeenAt = -100f;
+    private float lastNoiseEventAt = -1000f;
+    private float arousalDecayStart;
+    private float nextLocationPing;
+    private float lastHeardAt = -1000f;
+    private Vector3 lastHeardPosition;
     private float searchEndsAt;
     private float investigateEndsAt;
     private float nextSearchMoveAt;
@@ -48,11 +53,11 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
 
     private static readonly Vector3[] PatrolPoints =
     {
-        new Vector3(-8f, 0f, -8f),
-        new Vector3(8f, 4.2f, -8f),
-        new Vector3(8f, 4.2f, 8f),
-        new Vector3(-8f, 8.4f, 8f),
-        new Vector3(-8f, 8.4f, -8f)
+        new Vector3(-8f, 4.2f, -8f),
+        new Vector3(8f, 8.4f, -8f),
+        new Vector3(8f, 12.6f, 8f),
+        new Vector3(-8f, 16.8f, 8f),
+        new Vector3(-8f, 0f, -8f)
     };
 
     private static readonly Vector3[] SearchOffsets =
@@ -92,6 +97,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         CacheAnimatorParameters();
         lastProgressPosition = transform.position;
         lastProgressAt = Time.time;
+        nextLocationPing = Time.time + Random.Range(20f, 40f);
     }
 
     private void OnEnable() => SilencePrototypeNoise.Emitted += OnNoiseHeard;
@@ -113,6 +119,19 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     {
         if (target == null || !agent.isOnNavMesh) return;
 
+        if (Time.time >= nextLocationPing)
+        {
+            if (state != MonsterState.Chase)
+            {
+                investigatePosition = target.position;
+                investigateEndsAt = Time.time + 15f;
+                state = MonsterState.Investigate;
+                hasRequestedDestination = false;
+                nextPathUpdate = 0f;
+            }
+            nextLocationPing = Time.time + Random.Range(20f, 40f);
+        }
+
         bool seesPlayer = CanSeeTarget();
         if (seesPlayer)
         {
@@ -121,19 +140,20 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
             state = MonsterState.Chase;
         }
 
+        if (Time.time >= arousalDecayStart)
+            Excitement = Mathf.MoveTowards(Excitement, 0f, 4.5f * Time.deltaTime);
+        agent.speed = Mathf.Lerp(2.35f, 4.8f, Excitement / 100f);
+
         switch (state)
         {
             case MonsterState.Patrol:
-                Excitement = Mathf.MoveTowards(Excitement, 0f, 5f * Time.deltaTime);
                 UpdatePatrol();
                 break;
             case MonsterState.Investigate:
-                Excitement = Mathf.MoveTowards(Excitement, 25f, 3f * Time.deltaTime);
                 MoveTo(investigatePosition);
                 if (HasArrived() || Time.time >= investigateEndsAt) BeginSearch();
                 break;
             case MonsterState.Chase:
-                Excitement = Mathf.MoveTowards(Excitement, 100f, 34f * Time.deltaTime);
                 if (seesPlayer)
                     MoveTo(target.position);
                 else
@@ -146,7 +166,6 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
                 }
                 break;
             case MonsterState.Search:
-                Excitement = Mathf.MoveTowards(Excitement, 12f, 7f * Time.deltaTime);
                 UpdateSearch();
                 break;
         }
@@ -198,6 +217,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         Vector3 destination = target.position + Vector3.up * 1.1f;
         Vector3 offset = destination - origin;
         float distance = offset.magnitude;
+        if (Mathf.Abs(target.position.y - transform.position.y) > 2.4f) return false;
         if (distance > sightDistance) return false;
         if (distance > 2.2f && Vector3.Angle(transform.forward, offset) > fieldOfView * 0.5f)
             return false;
@@ -209,14 +229,23 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
 
     private void OnNoiseHeard(Vector3 position, float radius)
     {
-        if (state == MonsterState.Chase || !agent.isOnNavMesh) return;
+        if (!agent.isOnNavMesh) return;
         if (Vector3.Distance(transform.position, position) > radius) return;
 
+        // Repeated audible events build arousal; one isolated sound is only a clue.
+        if (Time.time - lastNoiseEventAt <= 3f)
+            Excitement = Mathf.Clamp(Excitement + 1.8f + Mathf.Clamp(radius / 15f * 0.8f, 0f, 1.2f), 0f, 100f);
+        lastNoiseEventAt = Time.time;
+        arousalDecayStart = Time.time + 8f;
+
+        if (state == MonsterState.Chase) return;
+        lastHeardPosition = position;
+        lastHeardAt = Time.time;
         investigatePosition = position;
         investigateEndsAt = Time.time + 10f;
         state = MonsterState.Investigate;
         agent.isStopped = false;
-        Excitement = Mathf.Clamp(Excitement + 18f, 0f, 100f);
+        hasRequestedDestination = false;
         MoveTo(investigatePosition);
     }
 
@@ -235,11 +264,20 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     {
         if (Time.time >= searchEndsAt)
         {
-            state = MonsterState.Patrol;
             agent.isStopped = false;
             agent.ResetPath();
             hasRequestedDestination = false;
-            nextPatrolAt = Time.time + 0.5f;
+            if (Time.time - lastHeardAt < 16f)
+            {
+                investigatePosition = lastHeardPosition;
+                investigateEndsAt = Time.time + 10f;
+                state = MonsterState.Investigate;
+            }
+            else
+            {
+                state = MonsterState.Patrol;
+                nextPatrolAt = Time.time + 0.5f;
+            }
             return;
         }
 
@@ -254,6 +292,8 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
 
     private void BeginSearch()
     {
+        if (state == MonsterState.Investigate)
+            lastSeenPosition = investigatePosition;
         state = MonsterState.Search;
         searchEndsAt = Time.time + searchDuration;
         nextSearchMoveAt = 0f;
