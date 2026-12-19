@@ -46,7 +46,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     private bool hasRequestedDestination;
     private Vector3 lastSeenPosition;
     private Vector3 investigatePosition;
-    private int patrolIndex;
+    private int patrolIndex = -1;
     private int searchPointIndex;
     private float nextPatrolAt;
     private MonsterState state = MonsterState.Patrol;
@@ -298,6 +298,18 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         }
 
         if (Time.time < nextSearchMoveAt) return;
+
+        // A carved obstacle can invalidate a route after it was accepted.
+        // Do not wait for the old partial path until the search timer expires.
+        if (!agent.pathPending && agent.hasPath &&
+            agent.pathStatus != NavMeshPathStatus.PathComplete)
+        {
+            agent.ResetPath();
+            hasRequestedDestination = false;
+            nextPathUpdate = 0f;
+            nextSearchMoveAt = Time.time + 0.2f;
+        }
+
         if (agent.pathPending || (agent.hasPath && agent.remainingDistance > 0.65f)) return;
 
         Vector3 candidate = lastSeenPosition + SearchOffsets[searchPointIndex % SearchOffsets.Length];
