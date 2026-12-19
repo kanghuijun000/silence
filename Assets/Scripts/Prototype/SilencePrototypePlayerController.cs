@@ -53,14 +53,16 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
         move += ReadTouchMove();
         move = Vector2.ClampMagnitude(move, 1f);
 
-        IsMoving = move.sqrMagnitude > 0.04f;
+        bool hasMovementInput = move.sqrMagnitude > 0.04f;
+        float staminaBeforeMove = stamina;
+        bool exhaustedBeforeMove = sprintExhausted;
         if (CurrentFloorIndex != lastReportedFloor)
         {
             lastReportedFloor = CurrentFloorIndex;
             SilencePrototypeAudio.SetFloor(lastReportedFloor);
         }
         bool runHeld = Input.GetKey(KeyCode.LeftShift) || mobileRunEnabled;
-        bool wantsRun = IsMoving && runHeld && !sprintExhausted && stamina > 0.001f;
+        bool wantsRun = hasMovementInput && runHeld && !sprintExhausted && stamina > 0.001f;
 
         if (wantsRun)
         {
@@ -73,7 +75,6 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
             if (!runHeld && stamina >= 0.999f) sprintExhausted = false;
         }
 
-        IsRunning = wantsRun;
         bool flooded = CurrentFloorIndex == 3;
         float speed = flooded
             ? (IsRunning ? floodedRunSpeed : floodedWalkSpeed)
@@ -83,6 +84,19 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
         if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
         verticalVelocity += gravity * Time.deltaTime;
         controller.Move((horizontal * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
+
+        Vector3 actualVelocity = controller.velocity;
+        float actualHorizontalSpeed = new Vector2(actualVelocity.x, actualVelocity.z).magnitude;
+        IsMoving = actualHorizontalSpeed > 0.12f;
+        IsRunning = IsMoving && wantsRun;
+
+        // Do not consume stamina or emit footstep noise when the player is
+        // only pushing against a wall or another solid obstacle.
+        if (wantsRun && !IsMoving)
+        {
+            stamina = staminaBeforeMove;
+            sprintExhausted = exhaustedBeforeMove;
+        }
 
         EmitFootstepNoise();
         ApplyLook();
