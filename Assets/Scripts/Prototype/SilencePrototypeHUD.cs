@@ -330,6 +330,8 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         if (!built || player == null || sensor == null) return;
         if (Application.isMobilePlatform && Screen.safeArea != lastSafeArea)
             ApplySafeArea();
+        if (Application.isMobilePlatform)
+            UpdateTouchSafeMargins();
         if (Input.GetKeyDown(KeyCode.Escape) && SilencePrototypeGameState.HasStarted && !SilencePrototypeGameState.IsOver)
             SilencePrototypeGameState.TogglePause();
 
