@@ -32,15 +32,10 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
     private Button sensorButton;
     private Button runButton;
     private Button pauseButton;
-    private Button startButton;
-    private Button resumeButton;
-    private Button pauseRestartButton;
-    private Button endRestartButton;
     private RectTransform startPanel;
     private RectTransform pausePanel;
     private Text sensorButtonText;
     private Text runButtonText;
-    private RectTransform mapRect;
     private RectTransform actionPanel;
     private RectTransform endPanel;
     private bool built;
@@ -114,7 +109,6 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
             new Vector2(206f, 206f), new Vector2(-28f, -28f),
             new Color(0.015f, 0.025f, 0.032f, 0.78f));
-        mapRect = mapPanel;
 
         CreateText(mapPanel, "RADAR", 15, FontStyle.Bold, TextAnchor.UpperCenter,
             new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -8f),
@@ -199,7 +193,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             Application.isMobilePlatform
                 ? "왼쪽 화면을 드래그해 이동하고 오른쪽을 드래그해 시점을 조절하세요.\n달리기는 스태미나를 소모합니다. 감지기는 제한된 횟수만 사용할 수 있습니다."
                 : "WASD 이동 · 마우스 시점 · Shift 달리기 · E 감지기 · Esc 일시정지\n달리기는 스태미나를 소모합니다. 감지기는 제한된 횟수만 사용할 수 있습니다.";
-        startButton = CreateButton(startPanel, "Start Button", "게임 시작",
+        var startButton = CreateButton(startPanel, "Start Button", "게임 시작",
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 54f),
             new Vector2(280f, 66f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
         startButton.onClick.AddListener(SilencePrototypeGameState.StartGame);
@@ -211,11 +205,11 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         CreateText(pausePanel, "Pause Title", 42, FontStyle.Bold, TextAnchor.MiddleCenter,
             new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -58f),
             new Vector2(-50f, 70f), new Color(0.9f, 0.95f, 0.93f, 1f)).text = "일시정지";
-        resumeButton = CreateButton(pausePanel, "Resume Button", "계속하기",
+        var resumeButton = CreateButton(pausePanel, "Resume Button", "계속하기",
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-145f, 62f),
             new Vector2(240f, 60f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
         resumeButton.onClick.AddListener(SilencePrototypeGameState.ResumeGame);
-        pauseRestartButton = CreateButton(pausePanel, "Pause Restart Button", "처음부터",
+        var pauseRestartButton = CreateButton(pausePanel, "Pause Restart Button", "처음부터",
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(145f, 62f),
             new Vector2(240f, 60f), new Color(0.25f, 0.28f, 0.3f, 1f), out _);
         pauseRestartButton.onClick.AddListener(RestartScene);
@@ -239,7 +233,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         endText = CreateText(endPanel, "End Message", 34, FontStyle.Bold, TextAnchor.MiddleCenter,
             new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -72f),
             new Vector2(-48f, 80f), new Color(0.92f, 0.95f, 0.92f, 1f));
-        endRestartButton = CreateButton(endPanel, "End Restart Button", "다시 시작",
+        var endRestartButton = CreateButton(endPanel, "End Restart Button", "다시 시작",
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 48f),
             new Vector2(250f, 60f), new Color(0.12f, 0.36f, 0.39f, 1f), out _);
         endRestartButton.onClick.AddListener(RestartScene);
@@ -345,7 +339,10 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         rect.sizeDelta = sizeDelta;
 
         var text = go.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        Font builtInFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        if (builtInFont == null)
+            builtInFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.font = builtInFont;
         text.fontSize = size;
         text.fontStyle = style;
         text.alignment = alignment;
