@@ -23,6 +23,7 @@ public static class SilencePrototypeBootstrap
         BuildNavigation(root.transform);
         BuildHospitalDressing(root.transform);
         BuildObjectiveObjects(root.transform);
+        ValidateObjectiveConnectivity();
         GameObject player = BuildPlayer(root.transform);
         GameObject monster = BuildMonster(root.transform, player.transform);
         BuildExit(root.transform);
@@ -450,6 +451,42 @@ public static class SilencePrototypeBootstrap
         surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
         surface.BuildNavMesh();
         ValidateFloorConnectivity();
+    }
+
+    private static void ValidateObjectiveConnectivity()
+    {
+        Vector3 startPoint = new Vector3(0f, 4.3f, -8.5f);
+        Vector3[] objectivePoints =
+        {
+            new Vector3(0f, 12.7f, -9.5f),
+            new Vector3(0f, 8.5f, -8.5f)
+        };
+        string[] objectiveNames = { "B2 access card", "B1 power panel" };
+
+        if (!NavMesh.SamplePosition(startPoint, out NavMeshHit start, 2f, NavMesh.AllAreas))
+        {
+            Debug.LogWarning("[SILENCE OBJECTIVE NAV TEST] Could not sample the 1F start point.");
+            return;
+        }
+
+        for (int i = 0; i < objectivePoints.Length; i++)
+        {
+            if (!NavMesh.SamplePosition(objectivePoints[i], out NavMeshHit destination, 1.5f, NavMesh.AllAreas))
+            {
+                Debug.LogWarning("[SILENCE OBJECTIVE NAV TEST] Could not sample " + objectiveNames[i] + ".");
+                continue;
+            }
+
+            var path = new NavMeshPath();
+            bool calculated = NavMesh.CalculatePath(start.position, destination.position,
+                NavMesh.AllAreas, path);
+            bool complete = calculated && path.status == NavMeshPathStatus.PathComplete;
+            if (complete)
+                Debug.Log("[SILENCE OBJECTIVE NAV TEST] 1F -> " + objectiveNames[i] + " reachable.");
+            else
+                Debug.LogWarning("[SILENCE OBJECTIVE NAV TEST] " + objectiveNames[i] +
+                    " is not reachable from 1F. Status: " + path.status);
+        }
     }
 
     private static void ValidateFloorConnectivity()
