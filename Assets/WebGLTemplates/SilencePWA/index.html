@@ -44,7 +44,7 @@
       if (window.unityInstance) window.unityInstance.SetFullscreen(1);
     });
     const loader = document.createElement("script");
-    loader.src = "{{{ LOADER_FILENAME }}}";
+    loader.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
     loader.onload = () => {
       createUnityInstance(canvas, config, progress => {
         fill.style.width = Math.round(progress * 100) + "%";
