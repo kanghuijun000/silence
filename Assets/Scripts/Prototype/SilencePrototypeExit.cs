@@ -122,7 +122,11 @@ public sealed class SilencePrototypeExit : MonoBehaviour
 
         if (!statusLightChanged && statusLightRenderer != null)
         {
-            statusLightRenderer.material.color = new Color(0.12f, 0.82f, 0.38f, 1f);
+            var unlockedColor = new Color(0.12f, 0.82f, 0.38f, 1f);
+            var statusMaterial = statusLightRenderer.material;
+            statusMaterial.color = unlockedColor;
+            if (statusMaterial.HasProperty("_EmissionColor"))
+                statusMaterial.SetColor("_EmissionColor", unlockedColor * 1.5f);
             statusLightChanged = true;
         }
 
