@@ -18,9 +18,12 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
     private float verticalVelocity;
     private Vector2 touchMove;
     private float nextFootstepNoise;
+    private bool mobileRunEnabled;
 
     public bool IsMoving { get; private set; }
     public bool IsRunning { get; private set; }
+
+    public void SetMobileRun(bool enabled) => mobileRunEnabled = enabled;
 
     private void Awake()
     {
@@ -38,7 +41,7 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
         move = Vector2.ClampMagnitude(move, 1f);
 
         IsMoving = move.sqrMagnitude > 0.04f;
-        IsRunning = IsMoving && Input.GetKey(KeyCode.LeftShift);
+        IsRunning = IsMoving && (Input.GetKey(KeyCode.LeftShift) || mobileRunEnabled);
         float speed = IsRunning ? runSpeed : walkSpeed;
         Vector3 horizontal = transform.right * move.x + transform.forward * move.y;
 
