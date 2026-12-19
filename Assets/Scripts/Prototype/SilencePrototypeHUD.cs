@@ -151,7 +151,10 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(-24f, 7f), new Color(0.35f, 0.75f, 0.8f, 1f));
 
         if (!Application.isMobilePlatform)
+        {
             runButton.gameObject.SetActive(false);
+            sensorButton.gameObject.SetActive(false);
+        }
 
         statusText = CreateText(canvas.transform, "Status Message", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f),
