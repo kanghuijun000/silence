@@ -35,6 +35,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     private float lastNoiseEventAt = -1000f;
     private float arousalDecayStart;
     private float nextLocationPing;
+    private float nextMonsterFootstepAt;
     private float lastHeardAt = -1000f;
     private Vector3 lastHeardPosition;
     private float searchEndsAt;
@@ -186,6 +187,12 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
             return;
         }
         UpdateAnimationParameters();
+        if (agent.velocity.sqrMagnitude > 0.36f && Time.time >= nextMonsterFootstepAt)
+        {
+            bool running = state == MonsterState.Chase || agent.velocity.magnitude > 3.5f;
+            nextMonsterFootstepAt = Time.time + (running ? 0.42f : 0.72f);
+            SilencePrototypeAudio.PlayMonsterFootstep(running);
+        }
         RefreshVisualState();
     }
 
