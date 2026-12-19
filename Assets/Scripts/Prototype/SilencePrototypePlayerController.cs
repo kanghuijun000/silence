@@ -121,8 +121,12 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
         touchMove = Vector2.zero;
         // Reserve only the actual HUD bands; leave enough vertical room for
         // comfortable thumb movement on short landscape phone screens.
-        float safeBottom = Mathf.Clamp(Screen.height * 0.22f, 72f, 180f);
-        float safeTop = Mathf.Clamp(Screen.height * 0.20f, 72f, 170f);
+        float safeBottom = SilencePrototypeHUD.TouchSafeBottom > 0f
+            ? SilencePrototypeHUD.TouchSafeBottom
+            : Mathf.Clamp(Screen.height * 0.22f, 72f, 180f);
+        float safeTop = SilencePrototypeHUD.TouchSafeTop > 0f
+            ? SilencePrototypeHUD.TouchSafeTop
+            : Mathf.Clamp(Screen.height * 0.20f, 72f, 170f);
 
         if (Input.touchCount == 0)
         {
@@ -175,8 +179,12 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
 
         foreach (Touch touch in Input.touches)
         {
-            float safeBottom = Mathf.Clamp(Screen.height * 0.22f, 72f, 180f);
-            float safeTop = Mathf.Clamp(Screen.height * 0.20f, 72f, 170f);
+            float safeBottom = SilencePrototypeHUD.TouchSafeBottom > 0f
+                ? SilencePrototypeHUD.TouchSafeBottom
+                : Mathf.Clamp(Screen.height * 0.22f, 72f, 180f);
+            float safeTop = SilencePrototypeHUD.TouchSafeTop > 0f
+                ? SilencePrototypeHUD.TouchSafeTop
+                : Mathf.Clamp(Screen.height * 0.20f, 72f, 170f);
             bool outsideHud = touch.position.y > safeBottom && touch.position.y < Screen.height - safeTop;
             if (SilencePrototypeHUD.IsTouchOnInteractionButton(touch.position))
                 continue;
