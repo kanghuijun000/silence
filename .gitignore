@@ -28,3 +28,4 @@ Thumbs.db
 
 # Downloaded CC0 GLB source assets (retrieved by editor/build scripts)
 Assets/Resources/Silence/**/*.glb
+Assets/Resources/Silence/**/*.glb.meta
