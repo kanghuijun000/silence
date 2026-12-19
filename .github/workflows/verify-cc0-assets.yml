@@ -1,0 +1,73 @@
+name: SILENCE CC0 asset verification
+
+on:
+  push:
+    branches:
+      - rebuild/unity-urp
+    paths:
+      - "Tools/download-cc0-assets.sh"
+      - "Assets/Editor/SilenceCC0AssetInstaller.cs"
+      - "Packages/manifest.json"
+      - ".github/workflows/verify-cc0-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-assets:
+    name: Download and verify environment models
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore CC0 model cache
+        uses: actions/cache@v4
+        with:
+          path: Assets/Resources/Silence
+          key: silence-cc0-glb-v1-${{ runner.os }}
+
+      - name: Download CC0 models
+        run: bash Tools/download-cc0-assets.sh
+
+      - name: Verify all required model files
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            "Assets/Resources/Silence/Environment/HospitalWard.glb"
+            "Assets/Resources/Silence/Environment/OperatingTheatre.glb"
+            "Assets/Resources/Silence/Environment/FactoryHall.glb"
+            "Assets/Resources/Silence/Environment/ServerRoom.glb"
+            "Assets/Resources/Silence/Environment/SewerStraight.glb"
+            "Assets/Resources/Silence/Props/HospitalBed.glb"
+            "Assets/Resources/Silence/Props/Wheelchair.glb"
+            "Assets/Resources/Silence/Props/IVStand.glb"
+            "Assets/Resources/Silence/Props/InstrumentTrolley.glb"
+            "Assets/Resources/Silence/Props/PrivacyScreen.glb"
+            "Assets/Resources/Silence/Props/CNCMachine.glb"
+            "Assets/Resources/Silence/Props/RobotArm.glb"
+            "Assets/Resources/Silence/Props/SteamPipeRun.glb"
+          )
+          missing=0
+          for file in "${files[@]}"; do
+            if [[ -s "$file" ]] && [[ "$(wc -c < "$file")" -ge 100000 ]]; then
+              echo "OK: $file ($(wc -c < "$file") bytes)"
+            else
+              echo "::error::Missing or incomplete model: $file"
+              missing=$((missing + 1))
+            fi
+          done
+          if [[ "$missing" -gt 0 ]]; then
+            echo "$missing model files failed verification."
+            exit 1
+          fi
+
+      - name: Upload verified model bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: silence-cc0-environment-models
+          path: Assets/Resources/Silence/**/*.glb
+          if-no-files-found: error
+          retention-days: 7
