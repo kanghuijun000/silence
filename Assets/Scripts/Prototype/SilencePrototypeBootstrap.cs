@@ -976,6 +976,22 @@ public sealed class SilencePrototypeApplicationLifecycle : MonoBehaviour
 {
     private bool pausedByOperatingSystem;
 
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!Application.isMobilePlatform) return;
+
+        if (!hasFocus && SilencePrototypeGameState.IsPlaying)
+        {
+            pausedByOperatingSystem = true;
+            SilencePrototypeGameState.PauseGame();
+        }
+        else if (hasFocus && pausedByOperatingSystem)
+        {
+            pausedByOperatingSystem = false;
+            SilencePrototypeObjectives.SetMessage("복귀했습니다. 재개 버튼을 눌러 계속하세요.", 4f);
+        }
+    }
+
     private void OnApplicationPause(bool paused)
     {
         if (!Application.isMobilePlatform) return;
