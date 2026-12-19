@@ -152,12 +152,12 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Color(0.015f, 0.025f, 0.032f, 0.82f));
 
         sensorButton = CreateButton(actionPanel, "Detector Button", "감지기 사용",
-            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(12f, -12f),
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(12f, -42f),
             new Vector2(-24f, 58f), new Color(0.12f, 0.34f, 0.38f, 0.96f), out sensorButtonText);
         sensorButton.onClick.AddListener(() => sensor?.UseSensor());
 
         runButton = CreateButton(actionPanel, "Run Button", "달리기: 꺼짐",
-            new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(12f, 12f),
+            new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(12f, 42f),
             new Vector2(-24f, 58f), new Color(0.22f, 0.25f, 0.28f, 0.96f), out runButtonText);
         runButton.onClick.AddListener(() => player?.ToggleMobileRun());
 
