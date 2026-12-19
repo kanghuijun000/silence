@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.AI.Navigation;
 
 /// <summary>
 /// Creates a disposable greybox test space when the Unity project is first opened.
@@ -14,7 +15,9 @@ public static class SilencePrototypeBootstrap
         var root = new GameObject("SILENCE_PROTOTYPE_RUNTIME");
         root.AddComponent<SilencePrototypeBootstrapMarker>();
         BuildAtrium(root.transform);
-        BuildPlayer(root.transform);
+        BuildNavigation(root.transform);
+        GameObject player = BuildPlayer(root.transform);
+        BuildMonster(root.transform, player.transform);
         BuildLighting(root.transform);
     }
 
@@ -32,6 +35,9 @@ public static class SilencePrototypeBootstrap
             CreateBlock("South floor", new Vector3(0, y - 0.25f, -8.5f), new Vector3(22, 0.5f, 7), concrete, root);
             CreateBlock("East floor", new Vector3(8.5f, y - 0.25f, 0), new Vector3(7, 0.5f, 10), concrete, root);
             CreateBlock("West floor", new Vector3(-8.5f, y - 0.25f, 0), new Vector3(7, 0.5f, 10), concrete, root);
+            foreach (float sx in new[] { -1f, 1f })
+            foreach (float sz in new[] { -1f, 1f })
+                CreateBlock("Corner connector", new Vector3(sx * 7.5f, y - 0.25f, sz * 7.5f), new Vector3(6, 0.5f, 6), concrete, root);
 
             // Low perimeter rails and atrium guard rails.
             CreateBlock("Atrium guard north", new Vector3(0, y + 0.55f, 4.9f), new Vector3(8, 1.1f, 0.16f), rail, root);
@@ -41,8 +47,8 @@ public static class SilencePrototypeBootstrap
         }
 
         // Continuous walkable ramp collision. Visible treads sit above it.
-        BuildRamp(new Vector3(-10.5f, 2.0f, -7.0f), 8.5f, 4.2f, 2.8f, concrete, dark, root);
-        BuildRamp(new Vector3(-10.5f, 6.2f, -3.5f), -8.5f, 4.2f, 2.8f, concrete, dark, root);
+        BuildRamp(new Vector3(-6.5f, 2.0f, -7.0f), 8.5f, 4.2f, 2.8f, concrete, dark, root);
+        BuildRamp(new Vector3(-6.5f, 6.2f, -7.0f), -8.5f, 4.2f, 2.8f, concrete, dark, root);
 
         // Simple structural columns help judge scale and sight lines.
         for (int floor = 0; floor < 3; floor++)
@@ -67,10 +73,11 @@ public static class SilencePrototypeBootstrap
             float t = (i + 0.5f) / steps - 0.5f;
             var tread = CreateBlock("Visual stair tread", center + new Vector3(t * run, t * rise + 0.22f, 0),
                 new Vector3(Mathf.Abs(run) / steps + 0.08f, 0.18f, width), treadMat, root);
+            Object.Destroy(tread.GetComponent<Collider>());
         }
     }
 
-    private static void BuildPlayer(Transform root)
+    private static void BuildNavigation(Transform root)\n    {\n        var surface = root.gameObject.AddComponent<NavMeshSurface>();\n        surface.collectObjects = CollectObjects.All;\n        surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;\n        surface.BuildNavMesh();\n    }\n\n    private static GameObject BuildPlayer(Transform root)
     {
         var player = new GameObject("Player");
         player.transform.SetParent(root);
