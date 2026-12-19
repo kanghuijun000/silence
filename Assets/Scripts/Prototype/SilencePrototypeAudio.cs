@@ -113,7 +113,8 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
             float hum = Mathf.Sin(time * Mathf.PI * 2f * 46f) * 0.025f
                       + Mathf.Sin(time * Mathf.PI * 2f * 58f) * 0.012f;
             float slowPulse = 0.78f + 0.22f * Mathf.Sin(time * Mathf.PI * 2f * 0.08f);
-            samples[i] = Mathf.Clamp((filteredNoise * 0.22f + hum) * slowPulse, -0.12f, 0.12f);
+            float edgeFade = Mathf.Clamp01(Mathf.Min(time, seconds - time) / 0.22f);
+            samples[i] = Mathf.Clamp((filteredNoise * 0.22f + hum) * slowPulse * edgeFade, -0.12f, 0.12f);
         }
 
         var clip = AudioClip.Create("SILENCE_LowFacilityAmbience", count, 1, sampleRate, false);
@@ -130,7 +131,9 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             float t = i / (float)sampleRate;
-            float envelope = Mathf.Exp(-t * 25f);
+            float attack = Mathf.Clamp01(t / 0.012f);
+            float release = Mathf.Clamp01((duration - t) / 0.035f);
+            float envelope = Mathf.Exp(-t * 25f) * attack * release;
             float thump = Mathf.Sin(t * Mathf.PI * 2f * frequency) * (1f - t / duration);
             float noise = Random.Range(-1f, 1f);
             samples[i] = Mathf.Clamp((thump * (1f - noiseMix) + noise * noiseMix) * envelope * 0.55f, -1f, 1f);
