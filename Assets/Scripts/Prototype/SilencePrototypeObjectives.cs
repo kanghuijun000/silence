@@ -209,7 +209,13 @@ public sealed class SilencePrototypeInteractable : MonoBehaviour
             foreach (Renderer item in renderers)
             {
                 if (item != null)
-                    item.material.color = new Color(0.12f, 0.72f, 0.38f, 1f);
+                {
+                    var restoredColor = new Color(0.12f, 0.72f, 0.38f, 1f);
+                    var material = item.material;
+                    material.color = restoredColor;
+                    if (material.HasProperty("_EmissionColor"))
+                        material.SetColor("_EmissionColor", restoredColor * 1.25f);
+                }
             }
             GetComponent<BoxCollider>().enabled = false;
         }
