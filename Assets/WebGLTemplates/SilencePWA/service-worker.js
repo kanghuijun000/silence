@@ -22,7 +22,7 @@ self.addEventListener("fetch", event => {
       const network = fetch(request).then(response => {
         if (response && response.ok && response.type === "basic") {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          return caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).then(() => response);
         }
         return response;
       }).catch(() => cached);
