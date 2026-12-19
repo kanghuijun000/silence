@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Rendering;
@@ -10,6 +11,8 @@ using Unity.AI.Navigation;
 /// </summary>
 public static class SilencePrototypeBootstrap
 {
+    private static SilencePrototypeRuntimeAssetOwner runtimeAssetOwner;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CreatePrototype()
     {
@@ -19,6 +22,7 @@ public static class SilencePrototypeBootstrap
         SilencePrototypeObjectives.Reset();
         ConfigurePlatformRuntime();
         var root = new GameObject("SILENCE_PROTOTYPE_RUNTIME");
+        runtimeAssetOwner = root.AddComponent<SilencePrototypeRuntimeAssetOwner>();
         root.AddComponent<SilencePrototypeBootstrapMarker>();
         BuildAtrium(root.transform);
         BuildNavigation(root.transform);
@@ -430,6 +434,7 @@ public static class SilencePrototypeBootstrap
         volume.blendDistance = 1.4f;
 
         var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        if (runtimeAssetOwner != null) runtimeAssetOwner.Register(profile);
         volume.sharedProfile = profile;
         var adjustments = profile.Add<ColorAdjustments>(true);
         adjustments.colorFilter.overrideState = true;
@@ -898,6 +903,7 @@ public static class SilencePrototypeBootstrap
         var shader = Shader.Find("Universal Render Pipeline/Lit");
         if (shader == null) shader = Shader.Find("Standard");
         var material = new Material(shader);
+        if (runtimeAssetOwner != null) runtimeAssetOwner.Register(material);
         material.color = color;
         if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 1f - smoothness);
         return material;
@@ -918,6 +924,12 @@ public static class SilencePrototypeBootstrap
 
 public sealed class SilencePrototypeBootstrapMarker : MonoBehaviour { }
 
+    public static void ReleaseRuntimeAssetOwner(SilencePrototypeRuntimeAssetOwner owner)
+    {
+        if (runtimeAssetOwner == owner)
+            runtimeAssetOwner = null;
+    }
+
 public sealed class SilencePrototypeNavDiagnostics : MonoBehaviour
 {
     private void Start()
@@ -928,5 +940,28 @@ public sealed class SilencePrototypeNavDiagnostics : MonoBehaviour
     private void ValidateNavigation()
     {
         SilencePrototypeBootstrap.ValidateRuntimeNavigation();
+    }
+}
+
+public sealed class SilencePrototypeRuntimeAssetOwner : MonoBehaviour
+{
+    private readonly List<UnityEngine.Object> ownedAssets = new List<UnityEngine.Object>();
+
+    public void Register(UnityEngine.Object asset)
+    {
+        if (asset != null && !ownedAssets.Contains(asset))
+            ownedAssets.Add(asset);
+    }
+
+    private void OnDestroy()
+    {
+        for (int i = ownedAssets.Count - 1; i >= 0; i--)
+        {
+            if (ownedAssets[i] != null)
+                Destroy(ownedAssets[i]);
+        }
+
+        ownedAssets.Clear();
+        SilencePrototypeBootstrap.ReleaseRuntimeAssetOwner(this);
     }
 }
