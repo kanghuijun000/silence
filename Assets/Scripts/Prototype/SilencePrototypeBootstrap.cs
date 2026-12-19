@@ -537,7 +537,7 @@ public static class SilencePrototypeBootstrap
             new Vector3(2.45f, 3.05f, 0.22f), lockedDoorMaterial, root);
         var doorObstacle = door.AddComponent<UnityEngine.AI.NavMeshObstacle>();
         doorObstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
-        doorObstacle.size = new Vector3(2.45f, 3.05f, 0.22f);
+        doorObstacle.size = Vector3.one;
         doorObstacle.carving = true;
         CreateVisualBlock("Exit status light", new Vector3(0f, floorY + 3.65f, -8.5f),
             new Vector3(0.42f, 0.12f, 0.18f), indicatorMaterial, root);
