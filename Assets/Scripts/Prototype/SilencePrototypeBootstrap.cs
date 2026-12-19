@@ -72,6 +72,9 @@ public static class SilencePrototypeBootstrap
             foreach (float sz in new[] { -1f, 1f })
                 CreateBlock("Corner connector", new Vector3(sx * 7.5f, y - 0.25f, sz * 7.5f), new Vector3(6, 0.5f, 6), concrete, root);
 
+            if (floor < 2)
+                BuildWardPartitions(y, dark, root);
+
             // Low perimeter rails and atrium guard rails.
             CreateBlock("Atrium guard north", new Vector3(0, y + 0.55f, 4.9f), new Vector3(8, 1.1f, 0.16f), rail, root);
             CreateBlock("Atrium guard south", new Vector3(0, y + 0.55f, -4.9f), new Vector3(8, 1.1f, 0.16f), rail, root);
@@ -93,6 +96,43 @@ public static class SilencePrototypeBootstrap
             foreach (float z in new[] { -11f, 11f })
                 CreateBlock("Structural column", new Vector3(x, y, z), new Vector3(0.65f, 3.6f, 0.65f), dark, root);
         }
+    }
+
+
+    private static void BuildWardPartitions(float floorY, Material material, Transform root)
+    {
+        // The upper two levels use ward-like rooms around a continuous corridor.
+        // Door gaps remain wide enough for the player and NavMeshAgent.
+        float centerY = floorY + 2.1f;
+        CreateBlock("Ward north partition A", new Vector3(-7f, centerY, 6.2f),
+            new Vector3(8f, 4.2f, 0.2f), material, root);
+        CreateBlock("Ward north partition B", new Vector3(1f, centerY, 6.2f),
+            new Vector3(4f, 4.2f, 0.2f), material, root);
+        CreateBlock("Ward north partition C", new Vector3(8f, centerY, 6.2f),
+            new Vector3(6f, 4.2f, 0.2f), material, root);
+
+        CreateBlock("Ward east partition A", new Vector3(6.2f, centerY, -3.25f),
+            new Vector3(0.2f, 3.5f, 0.2f), material, root);
+        CreateBlock("Ward east partition B", new Vector3(6.2f, centerY, 3.25f),
+            new Vector3(0.2f, 3.5f, 0.2f), material, root);
+        CreateBlock("Ward west partition A", new Vector3(-6.2f, centerY, -3.25f),
+            new Vector3(0.2f, 3.5f, 0.2f), material, root);
+        CreateBlock("Ward west partition B", new Vector3(-6.2f, centerY, 3.25f),
+            new Vector3(0.2f, 3.5f, 0.2f), material, root);
+
+        // The south opening is aligned with the full continuous stair run.
+        CreateBlock("Ward south partition", new Vector3(4.375f, centerY, -6.2f),
+            new Vector3(13.25f, 4.2f, 0.2f), material, root);
+
+        // Door lintels define entrances without closing the openings.
+        CreateBlock("Ward north doorway lintel A", new Vector3(-2f, floorY + 3.35f, 6.2f),
+            new Vector3(2f, 0.35f, 0.24f), material, root);
+        CreateBlock("Ward north doorway lintel B", new Vector3(4f, floorY + 3.35f, 6.2f),
+            new Vector3(2f, 0.35f, 0.24f), material, root);
+        CreateBlock("Ward east doorway lintel", new Vector3(6.2f, floorY + 3.35f, 0f),
+            new Vector3(0.24f, 0.35f, 3f), material, root);
+        CreateBlock("Ward west doorway lintel", new Vector3(-6.2f, floorY + 3.35f, 0f),
+            new Vector3(0.24f, 0.35f, 3f), material, root);
     }
 
     private static void BuildRamp(Vector3 center, float run, float rise, float width, Material rampMat, Material treadMat, Transform root)
