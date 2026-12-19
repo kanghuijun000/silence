@@ -552,6 +552,10 @@ public static class SilencePrototypeBootstrap
         playerCamera.allowHDR = !Application.isMobilePlatform;
         var cameraData = cameraObject.AddComponent<UniversalAdditionalCameraData>();
         cameraData.renderPostProcessing = true;
+        cameraData.antialiasing = Application.isMobilePlatform
+            ? AntialiasingMode.FastApproximateAntialiasing
+            : AntialiasingMode.SubpixelMorphologicalAntialiasing;
+        cameraData.antialiasingQuality = AntialiasingQuality.High;
         cameraObject.AddComponent<AudioListener>();
         player.AddComponent<SilencePrototypePlayerController>();
         player.AddComponent<SilencePrototypeSensor>();
