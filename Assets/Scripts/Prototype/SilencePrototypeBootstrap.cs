@@ -176,6 +176,14 @@ public static class SilencePrototypeBootstrap
     private static void BuildWardBed(Vector3 floorPosition, float yaw, Material frame,
         Material mattress, Material sheet, Transform root)
     {
+        GameObject importedBed = Resources.Load<GameObject>("Silence/Props/HospitalBed");
+        if (importedBed != null)
+        {
+            var bedInstance = Object.Instantiate(importedBed, floorPosition, Quaternion.Euler(0f, yaw, 0f), root);
+            bedInstance.name = "Imported hospital bed";
+            return;
+        }
+
         Quaternion rotation = Quaternion.Euler(0f, yaw, 0f);
         Vector3 right = rotation * Vector3.right;
         Vector3 forward = rotation * Vector3.forward;
@@ -295,13 +303,29 @@ public static class SilencePrototypeBootstrap
         var monster = new GameObject("Monster - AI Greybox");
         monster.transform.SetParent(root);
         monster.transform.position = new Vector3(0, 0f, 8.5f);
-        var visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        visual.name = "Temporary monster visual";
-        visual.transform.SetParent(monster.transform);
-        visual.transform.localPosition = new Vector3(0, 1f, 0);
-        Object.Destroy(visual.GetComponent<Collider>());
-        var material = MakeMaterial(new Color(0.12f, 0.035f, 0.04f), 0.75f);
-        visual.GetComponent<Renderer>().sharedMaterial = material;
+        GameObject visual;
+        GameObject importedMonster = Resources.Load<GameObject>("Silence/Characters/Monster");
+        if (importedMonster != null)
+        {
+            visual = Object.Instantiate(importedMonster, monster.transform);
+            visual.name = "Imported rigged monster";
+            visual.transform.localPosition = Vector3.zero;
+            visual.transform.localRotation = Quaternion.identity;
+            visual.transform.localScale = Vector3.one;
+            foreach (var childCollider in visual.GetComponentsInChildren<Collider>(true))
+                childCollider.enabled = false;
+        }
+        else
+        {
+            visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            visual.name = "Temporary monster visual - replace with Resources/Silence/Characters/Monster";
+            visual.transform.SetParent(monster.transform);
+            visual.transform.localPosition = new Vector3(0, 1f, 0);
+            Object.Destroy(visual.GetComponent<Collider>());
+            var material = MakeMaterial(new Color(0.12f, 0.035f, 0.04f), 0.75f);
+            visual.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
         var agent = monster.AddComponent<UnityEngine.AI.NavMeshAgent>();
         agent.speed = 3.4f;
         agent.angularSpeed = 220f;
