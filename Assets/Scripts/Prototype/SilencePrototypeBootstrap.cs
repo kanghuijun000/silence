@@ -519,7 +519,7 @@ public static class SilencePrototypeBootstrap
     {
         var block = CreateBlock(name, position, scale, material, parent);
         var collider = block.GetComponent<Collider>();
-        if (collider != null) Object.Destroy(collider);
+        if (collider != null) collider.enabled = false;
         return block;
     }
 
