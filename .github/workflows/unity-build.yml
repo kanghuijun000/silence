@@ -25,6 +25,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate Unity license secret
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ]; then
+            echo "::error::Missing UNITY_LICENSE. Add your Unity Personal license file contents in Settings → Secrets and variables → Actions. Never paste the license into chat or commit it."
+            exit 1
+          fi
+
       - name: Cache CC0 environment models
         uses: actions/cache@v4
         with:
