@@ -64,6 +64,10 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
 
         if (Application.isMobilePlatform)
         {
+            Rect stickRect = new Rect(Screen.width * 0.22f - 58f, Screen.height * 0.78f - 58f, 116f, 116f);
+            GUI.Box(stickRect, "이동");
+            GUI.Label(new Rect(Screen.width * 0.56f, Screen.height * 0.74f, Screen.width * 0.36f, 28f), "화면 오른쪽을 드래그해 시점 조절");
+
             Rect runRect = new Rect(margin, Screen.height - buttonHeight - margin, buttonWidth, buttonHeight);
             if (GUI.Button(runRect, mobileRunEnabled ? "달리기: 켜짐" : "달리기: 꺼짐"))
             {
