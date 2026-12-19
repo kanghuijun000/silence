@@ -50,6 +50,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     private int searchPointIndex;
     private float nextPatrolAt;
     private MonsterState state = MonsterState.Patrol;
+    private MonsterState lastAudioState = MonsterState.Patrol;
 
     private static readonly Vector3[] PatrolPoints =
     {
@@ -168,6 +169,12 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
             case MonsterState.Search:
                 UpdateSearch();
                 break;
+        }
+
+        if (state != lastAudioState)
+        {
+            if (state == MonsterState.Chase) SilencePrototypeAudio.PlayMonsterCue();
+            lastAudioState = state;
         }
 
         RecoverIfStuck();
