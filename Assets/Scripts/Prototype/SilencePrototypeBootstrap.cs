@@ -492,7 +492,10 @@ public static class SilencePrototypeBootstrap
         cameraObject.transform.SetParent(player.transform);
         cameraObject.transform.localPosition = new Vector3(0, 1.55f, 0);
         cameraObject.tag = "MainCamera";
-        cameraObject.AddComponent<Camera>();
+        var playerCamera = cameraObject.AddComponent<Camera>();
+        playerCamera.allowHDR = !Application.isMobilePlatform;
+        var cameraData = cameraObject.AddComponent<UniversalAdditionalCameraData>();
+        cameraData.renderPostProcessing = true;
         cameraObject.AddComponent<AudioListener>();
         player.AddComponent<SilencePrototypePlayerController>();
         player.AddComponent<SilencePrototypeSensor>();
