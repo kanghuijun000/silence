@@ -4,7 +4,7 @@
 
 - 기존 기준 브랜치: `main` (수정하지 않음)
 - 신규 개발 브랜치: `rebuild/unity-urp`
-- 1차 목표 플랫폼: Windows PC + Android
+- 목표 플랫폼: PC PWA(WebGL) + Android APK
 - 렌더링: Universal Render Pipeline (URP)
 - Unity 기준: Unity 6.0.33f1
 
@@ -38,8 +38,10 @@
 - glTFast 기반 CC0 환경 GLB 13종 자동 다운로드/임포트 파이프라인과 GitHub Actions 사전 준비 스크립트(2026-12-20 다운로드·GLB 형식 검증 통과)
 - URP 에셋 자동 생성 및 Graphics/Quality 파이프라인 설정 스크립트
 - 괴물 리깅 프리팹을 Resources 경로로 연결할 수 있는 교체 지점(괴물 미수입 시 캡슐 대체물 사용)
-- 시작 씬과 Windows/Android 빌드 진입점
-- GitHub Actions Windows/Android 빌드 워크플로
+- 시작 씬과 WebGL/Android 빌드 진입점
+- 게임 내 고화질/기본/저화질(성능 최적화) 그래픽 설정 및 저장
+- Unity WebGL용 PWA 템플릿, 설치 manifest, 서비스 워커 캐시 및 전체 화면 버튼
+- GitHub Actions WebGL PWA/Android APK 빌드 워크플로
 
 현재 괴물은 AI 검증용 캡슐이며 최종 캐릭터가 아닙니다. 환경 에셋은 CC0 GLB 자동 다운로드/임포트 파이프라인을 준비했지만 Unity에서 실제 임포트와 렌더링은 아직 검증하지 않았습니다. 괴물 리깅 모델은 아직 수입되지 않았습니다. 현재 AI는 기본 상태 전환을 구현한 프로토타입으로, 장애물 상황별 시야 판정·계단 경로·반복 추격 안정성은 Unity 실행 테스트가 필요합니다. 괴물 리깅 에셋과 애니메이션, 최종 녹음·믹싱, 최종 아트 UI 및 세부 탈출 연출은 아직 남아 있습니다. 현재 UGUI는 기능 검증용 디자인입니다. 현재 사운드는 로컬 생성형 임시 효과음이며 최종 사운드 디자인이 아닙니다.
 
@@ -49,7 +51,7 @@ Unity Hub에서 이 저장소를 내려받은 뒤 저장소 루트를 프로젝�
 
 ## 빌드 자동화
 
-Windows와 Android 빌드 workflow가 추가되었습니다. 중복 실행을 막기 위해 현재는 수동 실행 방식입니다. 실제 빌드를 실행하려면 GitHub Actions secret `UNITY_LICENSE` 설정이 필요합니다. 자세한 내용은 [Docs/BUILD_PIPELINE.md](Docs/BUILD_PIPELINE.md)를 확인하세요.
+WebGL PWA와 Android APK 빌드 workflow가 추가되었습니다. 중복 실행을 막기 위해 현재는 수동 실행 방식입니다. 실제 빌드를 실행하려면 GitHub Actions secret `UNITY_LICENSE` 설정이 필요합니다. 자세한 내용은 [Docs/BUILD_PIPELINE.md](Docs/BUILD_PIPELINE.md)를 확인하세요.
 
 ## 검증 상태
 
