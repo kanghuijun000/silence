@@ -176,8 +176,10 @@ public static class SilencePrototypeBootstrap
         var mattress = MakeMaterial(new Color(0.66f, 0.68f, 0.65f), 0.94f);
         var sheet = MakeMaterial(new Color(0.36f, 0.43f, 0.44f), 0.9f);
         var glass = MakeMaterial(new Color(0.12f, 0.23f, 0.26f), 0.18f);
-        var warning = MakeMaterial(new Color(0.42f, 0.055f, 0.035f), 0.55f);
-        var lightMat = MakeMaterial(new Color(0.72f, 0.78f, 0.76f), 0.2f);
+        var warning = MakeEmissiveMaterial(new Color(0.42f, 0.055f, 0.035f),
+            new Color(1f, 0.035f, 0.018f), 1.25f, 0.55f);
+        var lightMat = MakeEmissiveMaterial(new Color(0.72f, 0.78f, 0.76f),
+            new Color(0.55f, 0.72f, 0.78f), 0.38f, 0.2f);
         var industrial = MakeMaterial(new Color(0.19f, 0.22f, 0.22f), 0.32f);
         var wetMetal = MakeMaterial(new Color(0.12f, 0.23f, 0.25f), 0.12f);
         var basement = MakeMaterial(new Color(0.055f, 0.075f, 0.085f), 0.18f);
@@ -306,7 +308,8 @@ public static class SilencePrototypeBootstrap
 
             AddHospitalLight(new Vector3(-7.5f, y + 3.45f, 7.5f), 1.35f, 9f, root);
             AddHospitalLight(new Vector3(7.5f, y + 3.45f, 7.5f), 1.25f, 9f, root);
-            AddHospitalLight(new Vector3(7.5f, y + 3.45f, -7.5f), 1.15f, 8f, root, floor == 1);
+            AddHospitalLight(new Vector3(7.5f, y + 3.45f, -7.5f), 1.15f, 8f, root,
+                floor == 1 || floor == 3 || floor == 4);
         }
 
         // A visible vertical core at the atrium edge makes each floor read as
@@ -544,7 +547,8 @@ public static class SilencePrototypeBootstrap
         const float floorY = 16.8f;
         var frameMaterial = MakeMaterial(new Color(0.18f, 0.21f, 0.22f), 0.72f);
         var lockedDoorMaterial = MakeMaterial(new Color(0.32f, 0.08f, 0.075f), 0.48f);
-        var indicatorMaterial = MakeMaterial(new Color(0.78f, 0.12f, 0.08f), 0.3f);
+        var indicatorMaterial = MakeEmissiveMaterial(new Color(0.78f, 0.12f, 0.08f),
+            new Color(1f, 0.045f, 0.025f), 1.35f, 0.3f);
 
         CreateVisualBlock("Exit frame left", new Vector3(-1.38f, floorY + 1.7f, -8.5f),
             new Vector3(0.28f, 3.4f, 0.55f), frameMaterial, root);
@@ -576,7 +580,8 @@ public static class SilencePrototypeBootstrap
     {
         var cardMaterial = MakeMaterial(new Color(0.12f, 0.58f, 0.78f), 0.22f);
         var panelMaterial = MakeMaterial(new Color(0.42f, 0.12f, 0.09f), 0.42f);
-        var lightMaterial = MakeMaterial(new Color(0.95f, 0.22f, 0.12f), 0.2f);
+        var lightMaterial = MakeEmissiveMaterial(new Color(0.95f, 0.22f, 0.12f),
+            new Color(1f, 0.12f, 0.045f), 1.15f, 0.2f);
 
         var cardZone = new GameObject("B2 Access Card Interaction Zone");
         cardZone.transform.SetParent(root);
@@ -644,6 +649,47 @@ public static class SilencePrototypeBootstrap
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(0.12f, 0.14f, 0.16f);
         RenderSettings.fogDensity = 0.012f;
+
+        var volumeObject = new GameObject("SILENCE Global Post Processing");
+        volumeObject.transform.SetParent(root);
+        var volume = volumeObject.AddComponent<Volume>();
+        volume.isGlobal = true;
+        volume.priority = 0f;
+        var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        volume.sharedProfile = profile;
+
+        var vignette = profile.Add<Vignette>(true);
+        vignette.intensity.overrideState = true;
+        vignette.intensity.value = Application.isMobilePlatform ? 0.2f : 0.32f;
+        vignette.smoothness.overrideState = true;
+        vignette.smoothness.value = 0.58f;
+        vignette.rounded.overrideState = true;
+        vignette.rounded.value = true;
+
+        var colorAdjustments = profile.Add<ColorAdjustments>(true);
+        colorAdjustments.postExposure.overrideState = true;
+        colorAdjustments.postExposure.value = -0.22f;
+        colorAdjustments.contrast.overrideState = true;
+        colorAdjustments.contrast.value = 12f;
+        colorAdjustments.saturation.overrideState = true;
+        colorAdjustments.saturation.value = -16f;
+
+        if (!Application.isMobilePlatform)
+        {
+            var bloom = profile.Add<Bloom>(true);
+            bloom.threshold.overrideState = true;
+            bloom.threshold.value = 1.05f;
+            bloom.intensity.overrideState = true;
+            bloom.intensity.value = 0.28f;
+            bloom.scatter.overrideState = true;
+            bloom.scatter.value = 0.68f;
+
+            var filmGrain = profile.Add<FilmGrain>(true);
+            filmGrain.intensity.overrideState = true;
+            filmGrain.intensity.value = 0.08f;
+            filmGrain.response.overrideState = true;
+            filmGrain.response.value = 0.72f;
+        }
     }
 
     private static GameObject CreateBlock(string name, Vector3 position, Vector3 scale, Material material, Transform parent)
@@ -664,6 +710,18 @@ public static class SilencePrototypeBootstrap
         var material = new Material(shader);
         material.color = color;
         if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 1f - smoothness);
+        return material;
+    }
+
+    private static Material MakeEmissiveMaterial(Color baseColor, Color emissionColor,
+        float emissionIntensity, float smoothness)
+    {
+        var material = MakeMaterial(baseColor, smoothness);
+        if (material.HasProperty("_EmissionColor"))
+        {
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", emissionColor * emissionIntensity);
+        }
         return material;
     }
 }
