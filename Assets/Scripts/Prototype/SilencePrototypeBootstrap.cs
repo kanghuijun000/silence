@@ -287,7 +287,7 @@ public static class SilencePrototypeBootstrap
                     new Vector3(-7.8f, y + 2.8f, 8.0f), Quaternion.identity, 0.42f, root))
                     CreateVisualBlock("Overhead industrial pipe", new Vector3(-7.8f, y + 3.55f, 8.0f),
                         new Vector3(0.35f, 0.35f, 7.0f), metal, root);
-                CreateVisualBlock("Factory storage rack", new Vector3(-8.5f, y + 1.5f, -8.0f),
+                CreateStaticObstacleBlock("Factory storage rack", new Vector3(-8.5f, y + 1.5f, -2.5f),
                     new Vector3(2.8f, 3.0f, 0.55f), industrial, root);
             }
             else if (floor == 3)
@@ -501,6 +501,17 @@ public static class SilencePrototypeBootstrap
         obstacle.shape = NavMeshObstacleShape.Box;
         obstacle.size = size;
         obstacle.carving = true;
+    }
+
+    private static GameObject CreateStaticObstacleBlock(string name, Vector3 position,
+        Vector3 scale, Material material, Transform parent)
+    {
+        var block = CreateBlock(name, position, scale, material, parent);
+        var obstacle = block.AddComponent<NavMeshObstacle>();
+        obstacle.shape = NavMeshObstacleShape.Box;
+        obstacle.size = Vector3.one;
+        obstacle.carving = true;
+        return block;
     }
 
     private static GameObject CreateVisualBlock(string name, Vector3 position, Vector3 scale,
@@ -755,7 +766,7 @@ public static class SilencePrototypeBootstrap
             new[] { new Vector3(8.5f, 4.38f, 0f), new Vector3(8.5f, 4.38f, 8.5f) },
             new[] { new Vector3(-8.5f, 4.38f, 0f), new Vector3(-8.5f, 4.38f, -8.5f) },
             new[] { new Vector3(8.5f, 8.58f, 0f), new Vector3(-8.5f, 8.58f, 0f) },
-            new[] { new Vector3(-8.5f, 12.78f, 0f), new Vector3(8.5f, 12.78f, 0f) }
+            new[] { new Vector3(-8.5f, 12.78f, -9.5f), new Vector3(8.5f, 12.78f, 9.5f) }
         };
 
         for (int i = 0; i < routes.Length; i++)
