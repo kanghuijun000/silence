@@ -38,7 +38,7 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
 
     private void Update()
     {
-        if (SilencePrototypeGameState.IsOver) return;
+        if (!SilencePrototypeGameState.IsPlaying) return;
         if (Input.GetKeyDown(KeyCode.E)) ActivateSensor();
 
         if (activeStation != null && charges < MaxCharges)
