@@ -618,7 +618,9 @@ public static class SilencePrototypeBootstrap
         cameraObject.tag = "MainCamera";
         var playerCamera = cameraObject.AddComponent<Camera>();
         playerCamera.allowHDR = !Application.isMobilePlatform;
-        var cameraData = cameraObject.AddComponent<UniversalAdditionalCameraData>();
+        var cameraData = cameraObject.GetComponent<UniversalAdditionalCameraData>();
+        if (cameraData == null)
+            cameraData = cameraObject.AddComponent<UniversalAdditionalCameraData>();
         cameraData.renderPostProcessing = true;
         cameraData.antialiasing = Application.isMobilePlatform
             ? AntialiasingMode.FastApproximateAntialiasing
