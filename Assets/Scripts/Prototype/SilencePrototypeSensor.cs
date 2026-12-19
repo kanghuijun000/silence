@@ -14,6 +14,7 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
     private bool wasDetected;
     private bool mobileRunEnabled;
     private SilencePrototypePlayerController playerController;
+    private float rechargeMessageUntil;
 
     private bool IsActive => Time.time < pulseEndsAt;
 
@@ -47,6 +48,7 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
     public void Recharge()
     {
         charges = MaxCharges;
+        rechargeMessageUntil = Time.time + 2.2f;
     }
 
     private void OnGUI()
@@ -55,8 +57,11 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
         float buttonWidth = Mathf.Clamp(Screen.width * 0.34f, 150f, 230f);
         float buttonHeight = Mathf.Clamp(Screen.height * 0.075f, 48f, 66f);
 
+        int currentFloor = Mathf.Clamp(Mathf.RoundToInt(transform.position.y / 4.2f) + 1, 1, 3);
         GUI.Box(new Rect(margin, margin, 205f, 58f),
-            "SILENCE  |  감지기 " + charges + "/" + MaxCharges);
+            "SILENCE  |  " + currentFloor + "층  |  감지기 " + charges + "/" + MaxCharges);
+        if (Time.time < rechargeMessageUntil)
+            GUI.Label(new Rect(margin, margin + 126f, 200f, 24f), "감지기 충전 완료");
 
         string sensorLabel = IsActive ? "탐지 중..." : "감지기 사용 (E)";
         if (GUI.Button(new Rect(margin, margin + 66f, buttonWidth, buttonHeight), sensorLabel))
