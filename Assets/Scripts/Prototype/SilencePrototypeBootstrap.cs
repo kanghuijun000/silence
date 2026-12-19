@@ -57,6 +57,16 @@ public static class SilencePrototypeBootstrap
             CreateBlock("South floor", new Vector3(0, y - 0.25f, -8.5f), new Vector3(22, 0.5f, 7), concrete, root);
             CreateBlock("East floor", new Vector3(8.5f, y - 0.25f, 0), new Vector3(7, 0.5f, 10), concrete, root);
             CreateBlock("West floor", new Vector3(-8.5f, y - 0.25f, 0), new Vector3(7, 0.5f, 10), concrete, root);
+
+            // Solid perimeter walls are part of the physics/NavMesh bake.
+            CreateBlock("North perimeter collision wall", new Vector3(0f, y + 2.1f, 12f),
+                new Vector3(22f, 4.2f, 0.28f), dark, root);
+            CreateBlock("South perimeter collision wall", new Vector3(0f, y + 2.1f, -12f),
+                new Vector3(22f, 4.2f, 0.28f), dark, root);
+            CreateBlock("East perimeter collision wall", new Vector3(12f, y + 2.1f, 0f),
+                new Vector3(0.28f, 4.2f, 24f), dark, root);
+            CreateBlock("West perimeter collision wall", new Vector3(-12f, y + 2.1f, 0f),
+                new Vector3(0.28f, 4.2f, 24f), dark, root);
             foreach (float sx in new[] { -1f, 1f })
             foreach (float sz in new[] { -1f, 1f })
                 CreateBlock("Corner connector", new Vector3(sx * 7.5f, y - 0.25f, sz * 7.5f), new Vector3(6, 0.5f, 6), concrete, root);
