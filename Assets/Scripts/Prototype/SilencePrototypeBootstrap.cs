@@ -35,6 +35,7 @@ public static class SilencePrototypeBootstrap
         var hud = root.AddComponent<SilencePrototypeHUD>();
         hud.Initialize(player.GetComponent<SilencePrototypePlayerController>(),
             player.GetComponent<SilencePrototypeSensor>());
+        root.AddComponent<SilencePrototypeNavDiagnostics>();
     }
 
 
@@ -530,6 +531,19 @@ public static class SilencePrototypeBootstrap
         surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
         surface.BuildNavMesh();
         ValidateFloorConnectivity();
+    }
+
+    public static void ValidateRuntimeNavigation()
+    {
+        ValidateFloorConnectivity();
+        ValidateObjectiveConnectivity();
+
+        var agents = Object.FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None);
+        foreach (var agent in agents)
+        {
+            if (agent != null && !agent.isOnNavMesh)
+                Debug.LogWarning("[SILENCE NAV TEST] Agent is not attached to the baked NavMesh: " + agent.name);
+        }
     }
 
     private static void ValidateObjectiveConnectivity()
