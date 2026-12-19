@@ -237,7 +237,7 @@ public sealed class SilencePrototypeInteractable : MonoBehaviour
                 if (item != null)
                 {
                     var restoredColor = new Color(0.12f, 0.72f, 0.38f, 1f);
-                    var material = item.material;
+                    var material = item.sharedMaterial;
                     material.color = restoredColor;
                     if (material.HasProperty("_EmissionColor"))
                         material.SetColor("_EmissionColor", restoredColor * 1.25f);
