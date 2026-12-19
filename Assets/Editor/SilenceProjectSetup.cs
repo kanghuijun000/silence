@@ -26,27 +26,33 @@ public static class SilenceProjectSetup
         var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelinePath);
         if (pipeline == null)
         {
-            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
+            pipeline = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
+            var renderer = pipeline.LoadBuiltinRendererData();
             if (renderer == null)
             {
-                renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
-                AssetDatabase.CreateAsset(renderer, RendererPath);
+                Debug.LogError("SILENCE: URP default renderer could not be initialized.");
+                return;
             }
 
-            pipeline = UniversalRenderPipelineAsset.Create(renderer);
+            AssetDatabase.CreateAsset(renderer, RendererPath);
+            var serializedPipeline = new SerializedObject(pipeline);
+            var rendererList = serializedPipeline.FindProperty("m_RendererDataList");
+            if (rendererList == null)
+            {
+                Debug.LogError("SILENCE: URP renderer list property was not found.");
+                Object.DestroyImmediate(pipeline);
+                return;
+            }
+
+            rendererList.arraySize = 1;
+            rendererList.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+            serializedPipeline.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.CreateAsset(pipeline, PipelinePath);
             AssetDatabase.SaveAssets();
         }
 
-        if (GraphicsSettings.defaultRenderPipeline != pipeline)
-        {
-            GraphicsSettings.defaultRenderPipeline = pipeline;
-            EditorUtility.SetDirty(GraphicsSettings.GetSettingsForRenderPipeline<UniversalRenderPipelineAsset>());
-        }
-
-        if (QualitySettings.renderPipeline != pipeline)
-            QualitySettings.renderPipeline = pipeline;
-
+        GraphicsSettings.defaultRenderPipeline = pipeline;
+        QualitySettings.renderPipeline = pipeline;
         PlayerSettings.companyName = "Silence Project";
         PlayerSettings.productName = "SILENCE";
         PlayerSettings.colorSpace = ColorSpace.Linear;
