@@ -414,21 +414,22 @@ public static class SilencePrototypeBootstrap
     private static void BuildRechargeStations(Transform root)
     {
         var material = MakeMaterial(new Color(0.72f, 0.48f, 0.12f), 0.35f);
-        Vector3[] positions =
+        Vector3[][] routes =
         {
-            new Vector3(8.5f, 0.18f, 0f),
-            new Vector3(8.5f, 4.38f, 0f),
-            new Vector3(-8.5f, 4.38f, 0f),
-            new Vector3(8.5f, 8.58f, 0f),
-            new Vector3(-8.5f, 12.78f, 0f),
-            new Vector3(8.5f, 16.98f, 0f)
+            new[] { new Vector3(8.5f, 0.18f, 0f), new Vector3(-8.5f, 0.18f, 0f) },
+            new[] { new Vector3(8.5f, 4.38f, 0f), new Vector3(8.5f, 4.38f, 8.5f) },
+            new[] { new Vector3(-8.5f, 4.38f, 0f), new Vector3(-8.5f, 4.38f, -8.5f) },
+            new[] { new Vector3(8.5f, 8.58f, 0f), new Vector3(-8.5f, 8.58f, 0f) },
+            new[] { new Vector3(-8.5f, 12.78f, 0f), new Vector3(8.5f, 12.78f, 0f) },
+            new[] { new Vector3(8.5f, 16.98f, 0f), new Vector3(-8.5f, 16.98f, 0f) }
         };
 
-        for (int i = 0; i < positions.Length; i++)
+        for (int i = 0; i < routes.Length; i++)
         {
-            var station = CreateBlock("Sensor Recharge Station " + (i + 1), positions[i],
+            var station = CreateBlock("Sensor Recharge Station " + (i + 1), routes[i][0],
                 new Vector3(1.25f, 0.42f, 1.25f), material, root);
-            station.AddComponent<SilencePrototypeRechargeStation>();
+            station.AddComponent<SilencePrototypeRechargeStation>()
+                .Configure(root, routes[i], material, 0);
         }
     }
 
