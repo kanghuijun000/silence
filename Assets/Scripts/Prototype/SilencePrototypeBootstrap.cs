@@ -112,26 +112,31 @@ public static class SilencePrototypeBootstrap
         var glass = MakeMaterial(new Color(0.12f, 0.23f, 0.26f), 0.18f);
         var warning = MakeMaterial(new Color(0.42f, 0.055f, 0.035f), 0.55f);
         var lightMat = MakeMaterial(new Color(0.72f, 0.78f, 0.76f), 0.2f);
+        var industrial = MakeMaterial(new Color(0.19f, 0.22f, 0.22f), 0.32f);
+        var wetMetal = MakeMaterial(new Color(0.12f, 0.23f, 0.25f), 0.12f);
+        var basement = MakeMaterial(new Color(0.055f, 0.075f, 0.085f), 0.18f);
 
         for (int floor = 0; floor < 5; floor++)
         {
             float y = floor * 4.2f;
+            Material wallMaterial = floor < 2 ? wall : floor == 2 ? industrial : floor == 3 ? wetMetal : basement;
+            Material accentMaterial = floor < 2 ? wallAccent : floor == 2 ? metal : floor == 3 ? glass : industrial;
 
             // Enclose each level as a hospital floor while leaving the central
             // atrium completely open between floors.
             CreateVisualBlock("Hospital outer north wall", new Vector3(0, y + 2.1f, 12f),
-                new Vector3(22f, 4.2f, 0.28f), wall, root);
+                new Vector3(22f, 4.2f, 0.28f), wallMaterial, root);
             CreateVisualBlock("Hospital outer south wall", new Vector3(0, y + 2.1f, -12f),
                 new Vector3(22f, 4.2f, 0.28f), wall, root);
             CreateVisualBlock("Hospital outer east wall", new Vector3(12f, y + 2.1f, 0),
-                new Vector3(0.28f, 4.2f, 24f), wall, root);
+                new Vector3(0.28f, 4.2f, 24f), wallMaterial, root);
             CreateVisualBlock("Hospital outer west wall", new Vector3(-12f, y + 2.1f, 0),
                 new Vector3(0.28f, 4.2f, 24f), wall, root);
 
             // Dark wall protection strips and repeated ceiling fixtures establish
             // a recognizable institutional scale without adding NavMesh blockers.
             CreateVisualBlock("Wall protection strip north", new Vector3(0, y + 0.82f, 11.82f),
-                new Vector3(21.5f, 0.22f, 0.08f), wallAccent, root);
+                new Vector3(21.5f, 0.22f, 0.08f), accentMaterial, root);
             CreateVisualBlock("Wall protection strip south", new Vector3(0, y + 0.82f, -11.82f),
                 new Vector3(21.5f, 0.22f, 0.08f), wallAccent, root);
 
@@ -142,20 +147,63 @@ public static class SilencePrototypeBootstrap
                     new Vector3(2.2f, 0.08f, 0.34f), lightMat, root);
             }
 
-            // Ward beds and bedside equipment on the broad north/south wings.
-            BuildWardBed(new Vector3(6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
-            BuildWardBed(new Vector3(-6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
-            BuildWardBed(new Vector3(6.7f, y, -8.1f), 180f, metal, mattress, sheet, root);
-
-            // Observation windows, service cabinets and a nurses' station.
-            CreateVisualBlock("Observation window", new Vector3(11.78f, y + 2.35f, 3.1f),
-                new Vector3(0.06f, 1.15f, 2.6f), glass, root);
-            CreateVisualBlock("Medical supply cabinet", new Vector3(9.8f, y + 0.95f, 2.4f),
-                new Vector3(0.75f, 1.9f, 0.55f), wallAccent, root);
-            CreateVisualBlock("Nurses station counter", new Vector3(8.0f, y + 0.62f, -1.8f),
-                new Vector3(3.1f, 1.05f, 1.0f), tile, root);
-            CreateVisualBlock("Nurses station monitor", new Vector3(8.0f, y + 1.45f, -1.65f),
-                new Vector3(0.72f, 0.58f, 0.12f), metal, root);
+            if (floor < 2)
+            {
+                // Hospital wards and observation/service areas.
+                BuildWardBed(new Vector3(6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
+                BuildWardBed(new Vector3(-6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
+                BuildWardBed(new Vector3(6.7f, y, -8.1f), 180f, metal, mattress, sheet, root);
+                CreateVisualBlock("Observation window", new Vector3(11.78f, y + 2.35f, 3.1f),
+                    new Vector3(0.06f, 1.15f, 2.6f), glass, root);
+                CreateVisualBlock("Medical supply cabinet", new Vector3(9.8f, y + 0.95f, 2.4f),
+                    new Vector3(0.75f, 1.9f, 0.55f), wallAccent, root);
+                CreateVisualBlock("Nurses station counter", new Vector3(8.0f, y + 0.62f, -1.8f),
+                    new Vector3(3.1f, 1.05f, 1.0f), tile, root);
+                CreateVisualBlock("Nurses station monitor", new Vector3(8.0f, y + 1.45f, -1.65f),
+                    new Vector3(0.72f, 0.58f, 0.12f), metal, root);
+            }
+            else if (floor == 2)
+            {
+                // Abandoned production floor.
+                CreateVisualBlock("Factory machine base", new Vector3(7.5f, y + 0.8f, 8.2f),
+                    new Vector3(2.6f, 1.6f, 2.4f), industrial, root);
+                CreateVisualBlock("Factory machine housing", new Vector3(7.5f, y + 2.0f, 8.2f),
+                    new Vector3(2.0f, 1.0f, 1.8f), metal, root);
+                CreateVisualBlock("Industrial control console", new Vector3(9.2f, y + 0.85f, -7.8f),
+                    new Vector3(1.5f, 1.7f, 0.65f), accentMaterial, root);
+                CreateVisualBlock("Overhead industrial pipe", new Vector3(-7.8f, y + 3.55f, 8.0f),
+                    new Vector3(0.35f, 0.35f, 7.0f), metal, root);
+                CreateVisualBlock("Factory storage rack", new Vector3(-8.5f, y + 1.5f, -8.0f),
+                    new Vector3(2.8f, 3.0f, 0.55f), industrial, root);
+            }
+            else if (floor == 3)
+            {
+                // Flooded maintenance level: reflective puddle strips and exposed pipes.
+                CreateVisualBlock("Flooded floor channel", new Vector3(8.5f, y + 0.035f, 0f),
+                    new Vector3(5.2f, 0.06f, 8.5f), wetMetal, root);
+                CreateVisualBlock("Flooded floor channel west", new Vector3(-8.5f, y + 0.035f, 0f),
+                    new Vector3(5.2f, 0.06f, 8.5f), wetMetal, root);
+                CreateVisualBlock("Exposed water pipe", new Vector3(11.65f, y + 2.5f, -4.0f),
+                    new Vector3(0.18f, 0.18f, 8.0f), metal, root);
+                CreateVisualBlock("Water control valve", new Vector3(-8.5f, y + 0.9f, 8.2f),
+                    new Vector3(1.1f, 1.8f, 0.8f), accentMaterial, root);
+            }
+            else
+            {
+                // Deep utility basement with server racks and electrical cabinets.
+                for (int rack = 0; rack < 3; rack++)
+                {
+                    float z = -8.5f + rack * 3.2f;
+                    CreateVisualBlock("Basement server rack", new Vector3(8.5f, y + 1.5f, z),
+                        new Vector3(1.0f, 3.0f, 0.8f), basement, root);
+                    CreateVisualBlock("Server status panel", new Vector3(7.95f, y + 1.8f, z),
+                        new Vector3(0.06f, 0.55f, 0.45f), warning, root);
+                }
+                CreateVisualBlock("Basement electrical cabinet", new Vector3(-8.5f, y + 1.5f, 8.2f),
+                    new Vector3(1.6f, 3.0f, 0.8f), industrial, root);
+                CreateVisualBlock("Cable tray", new Vector3(0f, y + 3.72f, 8.5f),
+                    new Vector3(18f, 0.16f, 0.42f), metal, root);
+            }
 
             // A red emergency indicator anchors each level visually.
             CreateVisualBlock("Emergency indicator", new Vector3(-11.72f, y + 3.35f, -2.5f),
