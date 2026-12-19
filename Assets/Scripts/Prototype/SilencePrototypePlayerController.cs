@@ -70,7 +70,7 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
         else
         {
             stamina = Mathf.Min(1f, stamina + Time.deltaTime / staminaRecoverySeconds);
-            if (!runHeld && stamina > 0.001f) sprintExhausted = false;
+            if (!runHeld && stamina >= 0.999f) sprintExhausted = false;
         }
 
         IsRunning = wantsRun;
