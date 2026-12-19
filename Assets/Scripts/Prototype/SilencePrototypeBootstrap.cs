@@ -580,7 +580,7 @@ public static class SilencePrototypeBootstrap
 
         var cardZone = new GameObject("B2 Access Card Interaction Zone");
         cardZone.transform.SetParent(root);
-        cardZone.transform.position = new Vector3(-8.5f, 13.5f, 8.5f);
+        cardZone.transform.position = new Vector3(-9.5f, 13.5f, -9.5f);
         var cardCollider = cardZone.AddComponent<BoxCollider>();
         cardCollider.size = new Vector3(2.6f, 2.2f, 2.6f);
         var cardInteractable = cardZone.AddComponent<SilencePrototypeInteractable>();
@@ -591,7 +591,7 @@ public static class SilencePrototypeBootstrap
 
         var powerZone = new GameObject("B1 Power Panel Interaction Zone");
         powerZone.transform.SetParent(root);
-        powerZone.transform.position = new Vector3(8.5f, 9.3f, 8.5f);
+        powerZone.transform.position = new Vector3(0f, 9.3f, -8.5f);
         var powerCollider = powerZone.AddComponent<BoxCollider>();
         powerCollider.size = new Vector3(2.8f, 2.3f, 2.5f);
         var powerInteractable = powerZone.AddComponent<SilencePrototypeInteractable>();
