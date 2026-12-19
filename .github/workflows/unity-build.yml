@@ -15,12 +15,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - label: Windows PC
-            targetPlatform: StandaloneWindows64
-            artifactName: silence-windows
-          - label: Android
+          - label: PC PWA (WebGL)
+            targetPlatform: WebGL
+            artifactName: silence-pwa-webgl
+          - label: Android APK
             targetPlatform: Android
-            artifactName: silence-android
+            artifactName: silence-android-apk
     steps:
       - name: Checkout
         uses: actions/checkout@v4
