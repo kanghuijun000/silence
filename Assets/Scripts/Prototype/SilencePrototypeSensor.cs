@@ -22,7 +22,13 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
     private float messageUntil;
     private string statusMessage = "";
 
-    private bool IsActive => Time.time < pulseEndsAt;
+    public bool IsActive => Time.time < pulseEndsAt;
+    public int Charges => charges;
+    public bool IsCharging => activeStation != null;
+    public float RechargeProgress => Mathf.Clamp01(stationProgress);
+    public string CurrentStatusMessage => Time.time < messageUntil ? statusMessage : "";
+    public bool CanUseSensor => CurrentFloor != 4 && charges > 0 && activeStation == null &&
+                                !IsActive && Time.time >= nextActivationAt;
     private int CurrentFloor => playerController != null ? playerController.CurrentFloorIndex : 1;
 
     private void Awake()
@@ -82,6 +88,8 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
         ShowMessage("충전 중단 · 장치가 소모되었습니다", 2.2f);
     }
 
+    public void UseSensor() => ActivateSensor();
+
     private void ActivateSensor()
     {
         if (CurrentFloor == 4)
@@ -113,6 +121,8 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
 
     private void OnGUI()
     {
+        if (SilencePrototypeHUD.IsActive) return;
+
         float margin = Mathf.Clamp(Screen.width * 0.025f, 12f, 28f);
         float buttonWidth = Mathf.Clamp(Screen.width * 0.34f, 150f, 230f);
         float buttonHeight = Mathf.Clamp(Screen.height * 0.075f, 48f, 66f);
