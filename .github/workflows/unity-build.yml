@@ -25,6 +25,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Download CC0 environment models
+        run: bash Tools/download-cc0-assets.sh
+
       - name: Build with Unity
         uses: game-ci/unity-builder@v4
         env:
