@@ -564,7 +564,7 @@ public static class SilencePrototypeBootstrap
         cardCollider.size = new Vector3(2.6f, 2.2f, 2.6f);
         var cardInteractable = cardZone.AddComponent<SilencePrototypeInteractable>();
         cardInteractable.Configure(SilencePrototypeInteractable.InteractionType.AccessCard);
-        var cardVisual = CreateVisualBlock("Access Card", cardZone.transform.position + new Vector3(0f, -0.52f, 0f),
+        var cardVisual = CreateVisualBlock("Access Card", cardZone.transform.position + new Vector3(0f, -0.75f, 0f),
             new Vector3(0.62f, 0.12f, 0.42f), cardMaterial, cardZone.transform);
         cardVisual.transform.localRotation = Quaternion.Euler(0f, 18f, 0f);
 
