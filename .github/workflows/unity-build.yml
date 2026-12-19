@@ -52,31 +52,81 @@ jobs:
         run: |
           node <<'NODE'
           const fs = require('fs');
-          const license = process.env.UNITY_LICENSE_INPUT || '';
-          const match = license.match(/<DeveloperData\b[^>]*\bValue\s*=\s*"([^"]*)"[^>]*\/\s*>/);
-          if (!match) {
-            const hasTag = /<DeveloperData\b/i.test(license);
-            console.error('::error::UNITY_LICENSE was received, but its DeveloperData XML element could not be parsed.');
-            console.error('Safe diagnostics — total characters:', license.length);
-            console.error('Safe diagnostics — DeveloperData element present:', hasTag ? 'yes' : 'no');
+          const input = process.env.UNITY_LICENSE_INPUT || '';
+          let license = input;
+          let decodedBase64 = false;
+
+          const hasDeveloperData = value => /<DeveloperData\\b/i.test(value);
+          if (!hasDeveloperData(license)) {
+            const compact = input.replace(/\\s+/g, '');
+            const looksBase64 = compact.length > 0 &&
+              compact.length % 4 === 0 &&
+              /^[A-Za-z0-9+/]*={0,2}$/.test(compact);
+            if (looksBase64) {
+              const bytes = Buffer.from(compact, 'base64');
+              const roundTrip = bytes.toString('base64').replace(/=+$/, '');
+              if (roundTrip === compact.replace(/=+$/, '')) {
+                const candidate = bytes.toString('utf8').replace(/^\\uFEFF/, '');
+                if (hasDeveloperData(candidate)) {
+                  license = candidate;
+                  decodedBase64 = true;
+                }
+              }
+            }
+          }
+
+          const element = license.match(/<DeveloperData\\b[^>]*>/i);
+          if (!element) {
+            const compact = input.replace(/\\s+/g, '');
+            const looksBase64 = compact.length > 0 &&
+              compact.length % 4 === 0 &&
+              /^[A-Za-z0-9+/]*={0,2}$/.test(compact);
+            let decodedLength = 0;
+            let decodedHasTag = false;
+            if (looksBase64) {
+              const bytes = Buffer.from(compact, 'base64');
+              decodedLength = bytes.length;
+              decodedHasTag = hasDeveloperData(bytes.toString('utf8'));
+            }
+            console.error('::error::UNITY_LICENSE does not contain a readable Unity ULF DeveloperData element.');
+            console.error('Safe diagnostics — input characters:', input.length);
+            console.error('Safe diagnostics — raw XML detected:', /<\\?xml|<root\\b/i.test(input) ? 'yes' : 'no');
+            console.error('Safe diagnostics — Base64 format detected:', looksBase64 ? 'yes' : 'no');
+            console.error('Safe diagnostics — Base64 decoded bytes:', decodedLength);
+            console.error('Safe diagnostics — DeveloperData after Base64 decode:', decodedHasTag ? 'yes' : 'no');
             console.error('No license content or serial was printed.');
             process.exit(1);
           }
-          const payload = match[1];
+
+          const value = element[0].match(/\\bValue\\s*=\\s*(['"])(.*?)\\1/i);
+          if (!value) {
+            console.error('::error::The ULF DeveloperData element is present but has no Value attribute.');
+            process.exit(1);
+          }
+          const payload = value[2];
           const decoded = Buffer.from(payload, 'base64').toString('binary');
           const serial = decoded.slice(4);
           const validFormat = /^[A-Z0-9]{2}(?:-[A-Z0-9]{4}){5}$/.test(serial);
-          console.log('Unity license XML received; total characters:', license.length);
+          console.log('Unity ULF structure detected.');
+          console.log('Input characters:', input.length);
+          console.log('Base64-wrapped ULF decoded:', decodedBase64 ? 'yes' : 'no');
           console.log('DeveloperData payload length:', payload.length);
           console.log('Decoded serial length:', serial.length);
           console.log('Decoded serial format valid:', validFormat ? 'yes' : 'no');
           if (!validFormat) {
-            console.error('::error::The DeveloperData field was found, but its decoded serial format is invalid. The serial itself is intentionally not printed.');
+            console.error('::error::DeveloperData exists, but its decoded serial format is invalid.');
+            console.error('The serial itself is intentionally not printed.');
             process.exit(1);
           }
-          const normalized = license.replace(match[0], '<DeveloperData Value="' + payload + '"/>');
+
+          const normalized = license.replace(
+            /<DeveloperData\\b[^>]*>(?:[\\s\\S]*?<\\/DeveloperData>)?/i,
+            '<DeveloperData Value="' + payload + '"/>'
+          );
           const delimiter = 'UNITY_LICENSE_EOF_' + require('crypto').randomBytes(16).toString('hex');
-          fs.appendFileSync(process.env.GITHUB_ENV, 'UNITY_LICENSE_NORMALIZED<<' + delimiter + '\n' + normalized + '\n' + delimiter + '\n');
+          fs.appendFileSync(process.env.GITHUB_ENV,
+            'UNITY_LICENSE_NORMALIZED<<' + delimiter + '\\n' +
+            normalized + '\\n' + delimiter + '\\n');
           NODE
 
       - name: Cache CC0 environment models
