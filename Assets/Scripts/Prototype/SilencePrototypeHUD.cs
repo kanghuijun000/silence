@@ -39,6 +39,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
     private Image playerDot;
     private Image monsterDot;
     private Image exitDot;
+    private Image objectiveDot;
     private Button sensorButton;
     private Button runButton;
     private Button pauseButton;
@@ -137,6 +138,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         playerDot = CreateDot(mapPanel, "Player Dot", new Color(0.22f, 0.94f, 0.64f, 1f), 11f);
         monsterDot = CreateDot(mapPanel, "Monster Dot", new Color(1f, 0.18f, 0.14f, 1f), 12f);
         exitDot = CreateDot(mapPanel, "Exit Dot", new Color(0.95f, 0.78f, 0.32f, 1f), 10f);
+        objectiveDot = CreateDot(mapPanel, "Objective Dot", new Color(0.2f, 0.82f, 1f, 1f), 11f);
     }
 
     private void BuildBottomPanels()
@@ -323,8 +325,18 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             Mathf.Abs(monster.WorldPosition.y - player.transform.position.y) < 2.2f);
         if (monsterDot.gameObject.activeSelf)
             UpdateMapDot(monsterDot.rectTransform, monster.WorldPosition);
-        exitDot.gameObject.SetActive(floor == 4);
-        if (floor == 4)
+        bool showCardObjective = !SilencePrototypeObjectives.HasAccessCard && floor == 3;
+        bool showPowerObjective = SilencePrototypeObjectives.HasAccessCard &&
+                                  !SilencePrototypeObjectives.PowerRestored && floor == 2;
+        objectiveDot.gameObject.SetActive(showCardObjective || showPowerObjective);
+        if (showCardObjective)
+            UpdateMapDot(objectiveDot.rectTransform, new Vector3(-8.5f, 12.6f, 8.5f));
+        else if (showPowerObjective)
+            UpdateMapDot(objectiveDot.rectTransform, new Vector3(8.5f, 8.4f, 8.5f));
+
+        bool showExit = SilencePrototypeObjectives.CanEscape && floor == 4;
+        exitDot.gameObject.SetActive(showExit);
+        if (showExit)
             UpdateMapDot(exitDot.rectTransform, new Vector3(0f, 16.8f, -8.5f));
 
         endPanel.gameObject.SetActive(SilencePrototypeGameState.IsOver);
