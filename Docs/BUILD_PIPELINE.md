@@ -3,8 +3,9 @@
 GitHub Actions workflow: `.github/workflows/unity-build.yml`
 
 - Windows: `StandaloneWindows64`
-- Android: `Android`
+- Android: `Android` (IL2CPP, ARM64 + ARMv7, 최소 API 24)
 - 결과물: Actions 실행의 Artifacts에 각각 업로드
+- Unity 빌드 runner: Ubuntu 22.04 LTS
 - 빌드 전 `Tools/download-cc0-assets.sh`가 GLB 환경 모델 13종을 준비하며, 실패한 모델은 절차적 대체물로 처리
 - 실행: Actions 탭에서 `SILENCE Unity builds`를 수동 실행
 
