@@ -244,8 +244,21 @@ public static class SilencePrototypeBootstrap
         {
             var bedInstance = Object.Instantiate(importedBed, floorPosition, Quaternion.Euler(0f, yaw, 0f), root);
             bedInstance.name = "Imported hospital bed";
+            var importedObstacle = bedInstance.AddComponent<NavMeshObstacle>();
+            importedObstacle.shape = NavMeshObstacleShape.Box;
+            importedObstacle.center = new Vector3(0f, 0.55f, 0f);
+            importedObstacle.size = new Vector3(1.25f, 1.1f, 2.3f);
+            importedObstacle.carving = true;
             return;
         }
+
+        var bedObstacleObject = new GameObject("Hospital bed navigation obstacle");
+        bedObstacleObject.transform.SetParent(root);
+        bedObstacleObject.transform.position = floorPosition + Vector3.up * 0.55f;
+        var bedObstacle = bedObstacleObject.AddComponent<NavMeshObstacle>();
+        bedObstacle.shape = NavMeshObstacleShape.Box;
+        bedObstacle.size = new Vector3(1.25f, 1.1f, 2.3f);
+        bedObstacle.carving = true;
 
         Quaternion rotation = Quaternion.Euler(0f, yaw, 0f);
         Vector3 right = rotation * Vector3.right;
