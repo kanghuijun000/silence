@@ -328,6 +328,9 @@ public static class SilencePrototypeBootstrap
             importedObstacle.center = new Vector3(0f, 0.55f, 0f);
             importedObstacle.size = new Vector3(1.25f, 1.1f, 2.3f);
             importedObstacle.carving = true;
+            var importedBedCollider = bedInstance.AddComponent<BoxCollider>();
+            importedBedCollider.center = new Vector3(0f, 0.55f, 0f);
+            importedBedCollider.size = new Vector3(1.25f, 1.1f, 2.3f);
             return;
         }
 
@@ -338,6 +341,8 @@ public static class SilencePrototypeBootstrap
         bedObstacle.shape = NavMeshObstacleShape.Box;
         bedObstacle.size = new Vector3(1.25f, 1.1f, 2.3f);
         bedObstacle.carving = true;
+        var fallbackBedCollider = bedObstacleObject.AddComponent<BoxCollider>();
+        fallbackBedCollider.size = new Vector3(1.25f, 1.1f, 2.3f);
 
         Quaternion rotation = Quaternion.Euler(0f, yaw, 0f);
         Vector3 right = rotation * Vector3.right;
