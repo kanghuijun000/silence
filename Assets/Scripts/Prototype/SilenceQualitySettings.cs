@@ -25,17 +25,22 @@ public sealed class SilenceQualitySettings : MonoBehaviour
         public float LodBias;
         public int Msaa;
         public int ShadowCascades;
+        public float BloomIntensity;
+        public float FilmGrainIntensity;
     }
 
     private static readonly Preset[] Presets =
     {
         new Preset { Label = "고화질", RenderScale = 1.15f, ShadowDistance = 65f,
-            ShadowResolution = ShadowResolution.VeryHigh, LodBias = 1.7f, Msaa = 4, ShadowCascades = 4 },
+            ShadowResolution = ShadowResolution.VeryHigh, LodBias = 1.7f, Msaa = 4, ShadowCascades = 4,
+            BloomIntensity = 0.32f, FilmGrainIntensity = 0.08f },
         new Preset { Label = "기본", RenderScale = 1.0f, ShadowDistance = 45f,
-            ShadowResolution = ShadowResolution.High, LodBias = 1.35f, Msaa = 2, ShadowCascades = 2 },
+            ShadowResolution = ShadowResolution.High, LodBias = 1.35f, Msaa = 2, ShadowCascades = 2,
+            BloomIntensity = 0.24f, FilmGrainIntensity = 0.05f },
         // Keep full textures, scene lighting and shadows. Reduce pixel/shadow cost first.
         new Preset { Label = "저화질 · 성능 최적화", RenderScale = 0.9f, ShadowDistance = 32f,
-            ShadowResolution = ShadowResolution.Medium, LodBias = 1.15f, Msaa = 2, ShadowCascades = 2 }
+            ShadowResolution = ShadowResolution.Medium, LodBias = 1.15f, Msaa = 2, ShadowCascades = 2,
+            BloomIntensity = 0.12f, FilmGrainIntensity = 0.015f }
     };
 
     private void Awake()
@@ -175,9 +180,19 @@ public sealed class SilenceQualitySettings : MonoBehaviour
         {
             pipeline.renderScale = preset.RenderScale;
             pipeline.msaaSampleCount = preset.Msaa;
+            pipeline.shadowDistance = preset.ShadowDistance;
+            pipeline.shadowCascadeCount = preset.ShadowCascades;
         }
 
-        // Keep the game's post-processing and lighting volumes enabled in all presets.
-        // The low preset saves GPU time mainly through render scale and shadow budgets.
+        // Preserve the global horror grade and vignette in every preset. Only scale
+        // bloom and film grain intensity, which are secondary effects.
+        GameObject globalVolumeObject = GameObject.Find("SILENCE Global Post Processing");
+        Volume globalVolume = globalVolumeObject != null ? globalVolumeObject.GetComponent<Volume>() : null;
+        VolumeProfile profile = globalVolume != null ? globalVolume.sharedProfile : null;
+        if (profile != null)
+        {
+            if (profile.TryGet<Bloom>(out var bloom)) bloom.intensity.value = preset.BloomIntensity;
+            if (profile.TryGet<FilmGrain>(out var filmGrain)) filmGrain.intensity.value = preset.FilmGrainIntensity;
+        }
     }
 }
