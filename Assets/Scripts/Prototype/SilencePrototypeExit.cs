@@ -2,24 +2,76 @@ using UnityEngine;
 
 public static class SilencePrototypeGameState
 {
+    public static bool HasStarted { get; private set; }
+    public static bool IsPaused { get; private set; }
     public static bool HasEscaped { get; private set; }
     public static bool HasBeenCaught { get; private set; }
     public static bool IsOver => HasEscaped || HasBeenCaught;
+    public static bool IsPlaying => HasStarted && !IsPaused && !IsOver;
 
     public static void Reset()
     {
+        HasStarted = false;
+        IsPaused = false;
         HasEscaped = false;
         HasBeenCaught = false;
+        SetCursor(false);
+    }
+
+    public static void StartGame()
+    {
+        if (IsOver) return;
+        HasStarted = true;
+        IsPaused = false;
+        SetCursor(true);
+        SilencePrototypeAudio.SetPaused(false);
+    }
+
+    public static void PauseGame()
+    {
+        if (!HasStarted || IsPaused || IsOver) return;
+        IsPaused = true;
+        SetCursor(false);
+        SilencePrototypeAudio.SetPaused(true);
+    }
+
+    public static void ResumeGame()
+    {
+        if (!HasStarted || !IsPaused || IsOver) return;
+        IsPaused = false;
+        SetCursor(true);
+        SilencePrototypeAudio.SetPaused(false);
+    }
+
+    public static void TogglePause()
+    {
+        if (IsPaused) ResumeGame();
+        else PauseGame();
     }
 
     public static void MarkEscaped()
     {
-        if (!HasBeenCaught) HasEscaped = true;
+        if (HasBeenCaught) return;
+        HasEscaped = true;
+        IsPaused = false;
+        SetCursor(false);
+        SilencePrototypeAudio.SetPaused(true);
     }
 
     public static void MarkCaught()
     {
-        if (!HasEscaped) HasBeenCaught = true;
+        if (HasEscaped) return;
+        HasBeenCaught = true;
+        IsPaused = false;
+        SetCursor(false);
+        SilencePrototypeAudio.SetPaused(true);
+    }
+
+    private static void SetCursor(bool locked)
+    {
+        if (Application.isMobilePlatform) return;
+        Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !locked;
     }
 }
 
