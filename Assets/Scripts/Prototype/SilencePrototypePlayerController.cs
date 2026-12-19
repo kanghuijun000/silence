@@ -36,12 +36,11 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
 
         bool running = Input.GetKey(KeyCode.LeftShift);
         float speed = running ? runSpeed : walkSpeed;
-        Vector3 direction = transform.right * move.x + transform.forward * move.y;
+        Vector3 horizontal = transform.right * move.x + transform.forward * move.y;
 
         if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
         verticalVelocity += gravity * Time.deltaTime;
-        direction.y = verticalVelocity;
-        controller.Move((direction * speed + Vector3.up * verticalVelocity * 0f) * Time.deltaTime);
+        controller.Move((horizontal * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
 
         ApplyLook();
     }
