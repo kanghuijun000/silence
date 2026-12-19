@@ -718,8 +718,7 @@ public static class SilencePrototypeBootstrap
             new[] { new Vector3(8.5f, 4.38f, 0f), new Vector3(8.5f, 4.38f, 8.5f) },
             new[] { new Vector3(-8.5f, 4.38f, 0f), new Vector3(-8.5f, 4.38f, -8.5f) },
             new[] { new Vector3(8.5f, 8.58f, 0f), new Vector3(-8.5f, 8.58f, 0f) },
-            new[] { new Vector3(-8.5f, 12.78f, 0f), new Vector3(8.5f, 12.78f, 0f) },
-            new[] { new Vector3(8.5f, 16.98f, 0f), new Vector3(-8.5f, 16.98f, 0f) }
+            new[] { new Vector3(-8.5f, 12.78f, 0f), new Vector3(8.5f, 12.78f, 0f) }
         };
 
         for (int i = 0; i < routes.Length; i++)
