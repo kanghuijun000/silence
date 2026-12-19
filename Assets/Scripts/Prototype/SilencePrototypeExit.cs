@@ -132,12 +132,7 @@ public sealed class SilencePrototypeExit : MonoBehaviour
         playerInsideExit = true;
 
         if (!SilencePrototypeObjectives.CanEscape)
-        {
             SilencePrototypeObjectives.SetMessage("출입 카드와 전력을 확보해야 합니다.");
-            return;
-        }
-
-        SilencePrototypeGameState.MarkEscaped();
     }
 
     private void OnTriggerExit(Collider other)
