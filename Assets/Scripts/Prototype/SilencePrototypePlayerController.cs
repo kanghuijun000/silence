@@ -154,7 +154,8 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
 
         foreach (Touch touch in Input.touches)
         {
-            if (touch.position.x >= Screen.width * 0.48f && touch.phase == TouchPhase.Moved)
+            bool outsideHud = touch.position.y > 150f && touch.position.y < Screen.height - 250f;
+            if (touch.position.x >= Screen.width * 0.48f && outsideHud && touch.phase == TouchPhase.Moved)
             {
                 touchX += touch.deltaPosition.x * lookSensitivity;
                 touchY += touch.deltaPosition.y * lookSensitivity;
