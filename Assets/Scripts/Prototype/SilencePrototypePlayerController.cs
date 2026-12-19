@@ -45,6 +45,7 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
 
     private void Update()
     {
+        if (SilencePrototypeGameState.IsOver) return;
         Vector2 move = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
         move += ReadTouchMove();
         move = Vector2.ClampMagnitude(move, 1f);
