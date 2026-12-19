@@ -118,7 +118,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
 
     private void Update()
     {
-        if (SilencePrototypeGameState.IsOver || target == null || !agent.isOnNavMesh) return;
+        if (!SilencePrototypeGameState.IsPlaying || target == null || !agent.isOnNavMesh) return;
 
         if (Time.time >= nextLocationPing)
         {
