@@ -52,7 +52,7 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
 
         foreach (Touch touch in Input.touches)
         {
-            if (touch.position.x < Screen.width * 0.48f)
+            if (touch.position.x < Screen.width * 0.48f && touch.position.y < Screen.height - 150f)
             {
                 Vector2 normalized = new Vector2(
                     (touch.position.x - Screen.width * 0.22f) / (Screen.width * 0.18f),
