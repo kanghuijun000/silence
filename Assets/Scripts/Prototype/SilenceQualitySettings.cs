@@ -74,7 +74,7 @@ public sealed class SilenceQualitySettings : MonoBehaviour
         var panelRect = panel.GetComponent<RectTransform>();
         panelRect.anchorMin = panelRect.anchorMax = new Vector2(0.5f, 0.5f);
         panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(600f, 430f);
+        panelRect.sizeDelta = new Vector2(600f, 500f);
         panel.GetComponent<Image>().color = new Color(0.008f, 0.018f, 0.025f, 0.98f);
 
         CreateText(panel.transform, "그래픽 설정", 38, new Vector2(0f, 145f), new Vector2(520f, 60f));
