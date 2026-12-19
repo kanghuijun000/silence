@@ -2,9 +2,10 @@ name: SILENCE Unity builds
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - rebuild/unity-urp
+
+concurrency:
+  group: silence-unity-build
+  cancel-in-progress: true
 
 jobs:
   build:
