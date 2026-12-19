@@ -44,13 +44,11 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
         controller = GetComponent<CharacterController>();
         var camera = GetComponentInChildren<Camera>();
         if (camera != null) view = camera.transform;
-        if (Application.isEditor || Application.platform == RuntimePlatform.WindowsPlayer)
-            Cursor.lockState = CursorLockMode.Locked;
     }
 
     private void Update()
     {
-        if (SilencePrototypeGameState.IsOver) return;
+        if (!SilencePrototypeGameState.IsPlaying) return;
         Vector2 move = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
         move += ReadTouchMove();
         move = Vector2.ClampMagnitude(move, 1f);
