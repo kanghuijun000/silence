@@ -59,7 +59,7 @@ public static class SilencePrototypeBootstrap
         float length = Mathf.Sqrt(run * run + rise * rise);
         float angle = Mathf.Atan2(rise, run) * Mathf.Rad2Deg;
         var ramp = CreateBlock("Continuous ramp collision", center, new Vector3(length, 0.35f, width), rampMat, root);
-        ramp.transform.rotation = Quaternion.Euler(0, 0, -angle);
+        ramp.transform.rotation = Quaternion.Euler(0, 0, angle);
 
         int steps = 18;
         for (int i = 0; i < steps; i++)
@@ -74,7 +74,7 @@ public static class SilencePrototypeBootstrap
     {
         var player = new GameObject("Player");
         player.transform.SetParent(root);
-        player.transform.position = new Vector3(0, 0.2f, -1.5f);
+        player.transform.position = new Vector3(0, 0.05f, -8.5f);
         var controller = player.AddComponent<CharacterController>();
         controller.height = 1.8f;
         controller.radius = 0.32f;
