@@ -847,6 +847,7 @@ public static class SilencePrototypeBootstrap
         volume.isGlobal = true;
         volume.priority = 0f;
         var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        if (runtimeAssetOwner != null) runtimeAssetOwner.Register(profile);
         volume.sharedProfile = profile;
 
         var vignette = profile.Add<Vignette>(true);
