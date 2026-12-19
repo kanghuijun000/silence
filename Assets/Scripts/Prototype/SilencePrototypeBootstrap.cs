@@ -161,7 +161,7 @@ public static class SilencePrototypeBootstrap
 
             AddHospitalLight(new Vector3(-7.5f, y + 3.45f, 7.5f), 1.35f, 9f, root);
             AddHospitalLight(new Vector3(7.5f, y + 3.45f, 7.5f), 1.25f, 9f, root);
-            AddHospitalLight(new Vector3(7.5f, y + 3.45f, -7.5f), 1.15f, 8f, root);
+            AddHospitalLight(new Vector3(7.5f, y + 3.45f, -7.5f), 1.15f, 8f, root, floor == 1);
         }
 
         // A visible vertical core at the atrium edge makes each floor read as
@@ -212,7 +212,7 @@ public static class SilencePrototypeBootstrap
             new Vector3(0.52f, 0.82f, 0.58f), frame, root).transform.rotation = rotation;
     }
 
-    private static void AddHospitalLight(Vector3 position, float intensity, float range, Transform root)
+    private static void AddHospitalLight(Vector3 position, float intensity, float range, Transform root, bool flicker = false)
     {
         var lightObject = new GameObject("Hospital ceiling point light");
         lightObject.transform.SetParent(root);
@@ -223,6 +223,7 @@ public static class SilencePrototypeBootstrap
         light.intensity = intensity;
         light.range = range;
         light.shadows = LightShadows.None;
+        if (flicker) lightObject.AddComponent<SilencePrototypeLightFlicker>();
     }
 
     private static GameObject CreateVisualBlock(string name, Vector3 position, Vector3 scale,
