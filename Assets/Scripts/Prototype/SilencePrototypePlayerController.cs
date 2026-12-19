@@ -25,6 +25,7 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
     private bool mobileRunEnabled;
     private float stamina = 1f;
     private bool sprintExhausted;
+    private int lastReportedFloor = -1;
 
     public bool IsMoving { get; private set; }
     public bool IsRunning { get; private set; }
@@ -51,6 +52,11 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
         move = Vector2.ClampMagnitude(move, 1f);
 
         IsMoving = move.sqrMagnitude > 0.04f;
+        if (CurrentFloorIndex != lastReportedFloor)
+        {
+            lastReportedFloor = CurrentFloorIndex;
+            SilencePrototypeAudio.SetFloor(lastReportedFloor);
+        }
         bool runHeld = Input.GetKey(KeyCode.LeftShift) || mobileRunEnabled;
         bool wantsRun = IsMoving && runHeld && !sprintExhausted && stamina > 0.001f;
 
@@ -87,6 +93,7 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
             ? (IsRunning ? 0.46f : 0.9f)
             : (IsRunning ? 0.34f : 0.72f));
         SilencePrototypeNoise.Emit(transform.position, IsRunning ? 13f : 6f);
+        SilencePrototypeAudio.PlayFootstep(IsRunning, CurrentFloorIndex == 3);
     }
 
     private Vector2 ReadTouchMove()
