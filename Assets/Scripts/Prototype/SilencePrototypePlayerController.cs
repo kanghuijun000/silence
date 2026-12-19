@@ -162,6 +162,8 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
             float safeBottom = Mathf.Clamp(Screen.height * 0.34f, 90f, 380f);
             float safeTop = Mathf.Clamp(Screen.height * 0.34f, 90f, 380f);
             bool outsideHud = touch.position.y > safeBottom && touch.position.y < Screen.height - safeTop;
+            if (SilencePrototypeHUD.IsTouchOnInteractionButton(touch.position))
+                continue;
             if (touch.position.x >= Screen.width * 0.48f && outsideHud && touch.phase == TouchPhase.Moved)
             {
                 touchX += touch.deltaPosition.x * lookSensitivity;
