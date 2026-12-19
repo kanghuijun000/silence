@@ -223,7 +223,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, -8f),
             new Vector2(-90f, 100f), new Color(0.76f, 0.83f, 0.84f, 1f)).text =
             Application.isMobilePlatform
-                ? "왼쪽 화면을 드래그해 이동하고 오른쪽을 드래그해 시점을 조절하세요.\n상호작용 버튼이 나타나면 누르세요. 달리기는 스태미나를 소모합니다."
+                ? "왼쪽 화면을 드래그해 이동하고 오른쪽을 드래그해 시점을 조절하세요.\n오른쪽 아래에서 감지기와 달리기를 사용하고, 상호작용 버튼이 나타나면 누르세요."
                 : "WASD 이동 · 마우스 시점 · Shift 달리기 · E 감지기 · F 상호작용 · Esc 일시정지\n출입 카드를 찾고 전력을 복구한 뒤 B3 출구로 이동하세요.";
         var startButton = CreateButton(startPanel, "Start Button", "게임 시작",
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 54f),
@@ -243,7 +243,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         resumeButton.onClick.AddListener(SilencePrototypeGameState.ResumeGame);
         var pauseRestartButton = CreateButton(pausePanel, "Pause Restart Button", "처음부터",
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(145f, 62f),
-            new Vector2(240f, 60f), new Color(0.25f, 0.28f, 0.3f, 1f), out _);
+            new Vector2(240f, 80f), new Color(0.25f, 0.28f, 0.3f, 1f), out _);
         pauseRestartButton.onClick.AddListener(RestartScene);
 
         startPanel.gameObject.SetActive(true);
