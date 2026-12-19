@@ -521,5 +521,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         if (interactionButtonRect != null &&
             interactionButtonRect.GetComponentInParent<SilencePrototypeHUD>() == this)
             interactionButtonRect = null;
+        TouchSafeBottom = 0f;
+        TouchSafeTop = 0f;
     }
 }
