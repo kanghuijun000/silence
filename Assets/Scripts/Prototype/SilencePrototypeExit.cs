@@ -15,6 +15,7 @@ public static class SilencePrototypeGameState
         IsPaused = false;
         HasEscaped = false;
         HasBeenCaught = false;
+        Time.timeScale = 1f;
         SetCursor(false);
     }
 
@@ -23,6 +24,7 @@ public static class SilencePrototypeGameState
         if (IsOver) return;
         HasStarted = true;
         IsPaused = false;
+        Time.timeScale = 1f;
         SetCursor(true);
         SilencePrototypeAudio.SetPaused(false);
     }
@@ -31,6 +33,7 @@ public static class SilencePrototypeGameState
     {
         if (!HasStarted || IsPaused || IsOver) return;
         IsPaused = true;
+        Time.timeScale = 0f;
         SetCursor(false);
         SilencePrototypeAudio.SetPaused(true);
     }
@@ -39,6 +42,7 @@ public static class SilencePrototypeGameState
     {
         if (!HasStarted || !IsPaused || IsOver) return;
         IsPaused = false;
+        Time.timeScale = 1f;
         SetCursor(true);
         SilencePrototypeAudio.SetPaused(false);
     }
@@ -54,6 +58,7 @@ public static class SilencePrototypeGameState
         if (HasBeenCaught) return;
         HasEscaped = true;
         IsPaused = false;
+        Time.timeScale = 1f;
         SetCursor(false);
         SilencePrototypeAudio.SetPaused(true);
     }
@@ -63,6 +68,7 @@ public static class SilencePrototypeGameState
         if (HasEscaped) return;
         HasBeenCaught = true;
         IsPaused = false;
+        Time.timeScale = 1f;
         SetCursor(false);
         SilencePrototypeAudio.SetPaused(true);
     }
