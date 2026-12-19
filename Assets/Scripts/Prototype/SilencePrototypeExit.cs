@@ -90,6 +90,7 @@ public sealed class SilencePrototypeExit : MonoBehaviour
     private Transform doorPanel;
     private Vector3 doorClosedPosition;
     private bool doorOpening;
+    private bool playerInsideExit;
     private float doorOpenStartedAt;
 
     public void SetDoorPanel(Transform panel)
@@ -121,11 +122,14 @@ public sealed class SilencePrototypeExit : MonoBehaviour
         float progress = Mathf.Clamp01((Time.time - doorOpenStartedAt) / 1.6f);
         float eased = Mathf.SmoothStep(0f, 1f, progress);
         doorPanel.localPosition = doorClosedPosition + Vector3.up * (3.2f * eased);
+        if (playerInsideExit && progress >= 0.9f)
+            SilencePrototypeGameState.MarkEscaped();
     }
 
     private void OnTriggerEnter(Collider other)
     {
         if (other.GetComponent<CharacterController>() == null) return;
+        playerInsideExit = true;
 
         if (!SilencePrototypeObjectives.CanEscape)
         {
@@ -134,5 +138,11 @@ public sealed class SilencePrototypeExit : MonoBehaviour
         }
 
         SilencePrototypeGameState.MarkEscaped();
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.GetComponent<CharacterController>() != null)
+            playerInsideExit = false;
     }
 }
