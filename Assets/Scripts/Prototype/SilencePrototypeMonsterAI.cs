@@ -159,6 +159,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     private void CacheAnimatorParameters()
     {
         if (bodyAnimator == null || bodyAnimator.runtimeAnimatorController == null) return;
+        bodyAnimator.applyRootMotion = false;
 
         foreach (AnimatorControllerParameter parameter in bodyAnimator.parameters)
         {
