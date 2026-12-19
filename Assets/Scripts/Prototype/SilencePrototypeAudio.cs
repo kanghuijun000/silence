@@ -60,6 +60,13 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
         ambienceSource.Play();
     }
 
+    public static void SetPaused(bool paused)
+    {
+        if (Instance == null) return;
+        if (Instance.ambienceSource != null) Instance.ambienceSource.mute = paused;
+        if (Instance.effectsSource != null) Instance.effectsSource.mute = paused;
+    }
+
     public static void SetFloor(int floor)
     {
         if (Instance == null || Instance.ambienceSource == null) return;
