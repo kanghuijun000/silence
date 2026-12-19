@@ -204,6 +204,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         interactionButton.onClick.AddListener(() => interaction?.Interact());
         interactionButton.gameObject.SetActive(false);
         interactionButtonRect = interactionButton.GetComponent<RectTransform>();
+        interactionButtonRect.pivot = new Vector2(1f, 0.5f);
     }
 
     private void BuildStartPausePanels()
