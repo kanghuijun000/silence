@@ -2,8 +2,9 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Prototype state-driven monster: patrol, investigate sound, pursue visible player,
-/// and search the last seen position. Replace greybox visuals with a rigged character later.
+/// State-driven prototype monster: patrol, investigate sound, pursue visible player,
+/// and search around the last seen position. Navigation recovery is intentionally
+/// conservative so a temporary bad path does not leave the monster permanently stuck.
 /// </summary>
 [RequireComponent(typeof(NavMeshAgent))]
 public sealed class SilencePrototypeMonsterAI : MonoBehaviour
@@ -15,7 +16,9 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     [SerializeField] private float sightDistance = 17f;
     [SerializeField] private float fieldOfView = 105f;
     [SerializeField] private float loseSightGrace = 2.8f;
-    [SerializeField] private float searchDuration = 5f;
+    [SerializeField] private float searchDuration = 7f;
+    [SerializeField] private float stuckRecoveryDelay = 2.5f;
+    [SerializeField] private float minimumProgressDistance = 0.2f;
 
     private NavMeshAgent agent;
     private Transform target;
@@ -25,9 +28,15 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     private float nextPathUpdate;
     private float lastSeenAt = -100f;
     private float searchEndsAt;
+    private float nextSearchMoveAt;
+    private float lastProgressAt;
+    private Vector3 lastProgressPosition;
+    private Vector3 lastRequestedDestination;
+    private bool hasRequestedDestination;
     private Vector3 lastSeenPosition;
     private Vector3 investigatePosition;
     private int patrolIndex;
+    private int searchPointIndex;
     private float nextPatrolAt;
     private MonsterState state = MonsterState.Patrol;
 
@@ -38,6 +47,14 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         new Vector3(8f, 4.2f, 8f),
         new Vector3(-8f, 8.4f, 8f),
         new Vector3(-8f, 8.4f, -8f)
+    };
+
+    private static readonly Vector3[] SearchOffsets =
+    {
+        new Vector3(2.2f, 0f, 0f),
+        new Vector3(0f, 0f, 2.2f),
+        new Vector3(-2.2f, 0f, 0f),
+        new Vector3(0f, 0f, -2.2f)
     };
 
     public Vector3 WorldPosition => transform.position;
@@ -52,6 +69,8 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         agent = GetComponent<NavMeshAgent>();
         bodyRenderer = GetComponentInChildren<Renderer>();
         if (bodyRenderer != null) normalColor = bodyRenderer.material.color;
+        lastProgressPosition = transform.position;
+        lastProgressAt = Time.time;
     }
 
     private void OnEnable() => SilencePrototypeNoise.Emitted += OnNoiseHeard;
@@ -99,20 +118,19 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
                 else
                 {
                     MoveTo(lastSeenPosition);
-                    if (Time.time - lastSeenAt > loseSightGrace) BeginSearch();
+                    if (Time.time - lastSeenAt > loseSightGrace && HasArrived())
+                        BeginSearch();
+                    else if (Time.time - lastSeenAt > loseSightGrace + 2.5f)
+                        BeginSearch();
                 }
                 break;
             case MonsterState.Search:
                 Excitement = Mathf.MoveTowards(Excitement, 12f, 7f * Time.deltaTime);
-                if (Time.time >= searchEndsAt)
-                {
-                    state = MonsterState.Patrol;
-                    agent.isStopped = false;
-                    nextPatrolAt = Time.time + 0.5f;
-                }
+                UpdateSearch();
                 break;
         }
 
+        RecoverIfStuck();
         RefreshVisualState();
     }
 
@@ -146,40 +164,100 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     private void UpdatePatrol()
     {
         if (Time.time < nextPatrolAt) return;
-        if (!agent.pathPending && agent.remainingDistance <= 0.8f)
+        if (!agent.pathPending && (!agent.hasPath || agent.remainingDistance <= 0.8f))
         {
             patrolIndex = (patrolIndex + 1) % PatrolPoints.Length;
             nextPatrolAt = Time.time + 1.2f;
-            Vector3 point = PatrolPoints[patrolIndex];
-            if (NavMesh.SamplePosition(point, out NavMeshHit hit, 5f, NavMesh.AllAreas))
-                MoveTo(hit.position);
+            MoveTo(PatrolPoints[patrolIndex]);
         }
-        else if (!agent.hasPath)
+    }
+
+    private void UpdateSearch()
+    {
+        if (Time.time >= searchEndsAt)
         {
-            Vector3 point = PatrolPoints[patrolIndex];
-            if (NavMesh.SamplePosition(point, out NavMeshHit hit, 5f, NavMesh.AllAreas))
-                MoveTo(hit.position);
+            state = MonsterState.Patrol;
+            agent.isStopped = false;
+            agent.ResetPath();
+            hasRequestedDestination = false;
+            nextPatrolAt = Time.time + 0.5f;
+            return;
         }
+
+        if (Time.time < nextSearchMoveAt) return;
+        if (agent.pathPending || (agent.hasPath && agent.remainingDistance > 0.65f)) return;
+
+        Vector3 candidate = lastSeenPosition + SearchOffsets[searchPointIndex % SearchOffsets.Length];
+        searchPointIndex++;
+        nextSearchMoveAt = Time.time + 0.8f;
+        MoveTo(candidate);
     }
 
     private void BeginSearch()
     {
         state = MonsterState.Search;
         searchEndsAt = Time.time + searchDuration;
-        agent.isStopped = true;
+        nextSearchMoveAt = 0f;
+        searchPointIndex = 0;
+        agent.isStopped = false;
+        agent.ResetPath();
+        hasRequestedDestination = false;
     }
 
     private void MoveTo(Vector3 destination)
     {
         if (Time.time < nextPathUpdate) return;
+        if (!NavMesh.SamplePosition(destination, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+            return;
+
+        Vector3 navDestination = hit.position;
+        bool destinationChanged = !hasRequestedDestination ||
+                                  (navDestination - lastRequestedDestination).sqrMagnitude > 0.45f;
+        bool pathNeedsRepair = !agent.hasPath ||
+                               agent.pathStatus == NavMeshPathStatus.PathInvalid;
+
+        if (!destinationChanged && !pathNeedsRepair) return;
+
         nextPathUpdate = Time.time + 0.22f;
         agent.isStopped = false;
-        agent.SetDestination(destination);
+        if (agent.SetDestination(navDestination))
+        {
+            lastRequestedDestination = navDestination;
+            hasRequestedDestination = true;
+            lastProgressPosition = transform.position;
+            lastProgressAt = Time.time;
+        }
+    }
+
+    private void RecoverIfStuck()
+    {
+        if (agent.isStopped || agent.pathPending || !agent.hasPath ||
+            state == MonsterState.Search && Time.time >= searchEndsAt)
+            return;
+
+        if ((transform.position - lastProgressPosition).sqrMagnitude >=
+            minimumProgressDistance * minimumProgressDistance)
+        {
+            lastProgressPosition = transform.position;
+            lastProgressAt = Time.time;
+            return;
+        }
+
+        if (Time.time - lastProgressAt < stuckRecoveryDelay) return;
+
+        // Retry the same world-space goal; SamplePosition in MoveTo finds the
+        // nearest reachable NavMesh point instead of forcing a floor transition.
+        hasRequestedDestination = false;
+        nextPathUpdate = 0f;
+        lastProgressAt = Time.time;
+        if (hasRequestedDestination || lastRequestedDestination != Vector3.zero)
+            MoveTo(lastRequestedDestination);
     }
 
     private bool HasArrived()
     {
-        return !agent.pathPending && agent.hasPath && agent.remainingDistance <= 1.1f;
+        return !agent.pathPending && agent.hasPath &&
+               agent.remainingDistance <= Mathf.Max(1.1f, agent.stoppingDistance + 0.25f);
     }
 
     private void RefreshVisualState()
