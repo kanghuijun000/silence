@@ -41,6 +41,13 @@ public static class SilencePrototypeBootstrap
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
         if (mobile)
         {
+            // First-person controls and the HUD are designed for landscape play.
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.orientation = ScreenOrientation.AutoRotation;
+
             // Avoid expensive full-resolution rendering on high-density phones.
             float scale = Mathf.Clamp(Screen.dpi > 0f ? 220f / Screen.dpi : 1f, 0.72f, 1f);
             ScalableBufferManager.ResizeBuffers(scale, scale);
