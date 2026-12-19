@@ -121,7 +121,7 @@ public static class SilencePrototypeBootstrap
             new Vector3(0.2f, 4.2f, 3.5f), material, root);
 
         // The south opening is aligned with the full continuous stair run.
-        CreateBlock("Ward south partition", new Vector3(4.375f, centerY, -6.2f),
+        CreateBlock("Ward south partition", new Vector3(4.375f, centerY, -5.2f),
             new Vector3(13.25f, 4.2f, 0.2f), material, root);
 
         // Door lintels define entrances without closing the openings.
