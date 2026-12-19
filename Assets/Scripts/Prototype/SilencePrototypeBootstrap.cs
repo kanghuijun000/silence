@@ -580,7 +580,7 @@ public static class SilencePrototypeBootstrap
 
         var cardZone = new GameObject("B2 Access Card Interaction Zone");
         cardZone.transform.SetParent(root);
-        cardZone.transform.position = new Vector3(-9.5f, 13.5f, -9.5f);
+        cardZone.transform.position = new Vector3(0f, 13.5f, -9.5f);
         var cardCollider = cardZone.AddComponent<BoxCollider>();
         cardCollider.size = new Vector3(2.6f, 2.2f, 2.6f);
         var cardInteractable = cardZone.AddComponent<SilencePrototypeInteractable>();
