@@ -179,18 +179,18 @@ public static class SilencePrototypeBootstrap
             CreateVisualBlock("Hospital outer north wall", new Vector3(0, y + 2.1f, 12f),
                 new Vector3(22f, 4.2f, 0.28f), wallMaterial, root);
             CreateVisualBlock("Hospital outer south wall", new Vector3(0, y + 2.1f, -12f),
-                new Vector3(22f, 4.2f, 0.28f), wall, root);
+                new Vector3(22f, 4.2f, 0.28f), wallMaterial, root);
             CreateVisualBlock("Hospital outer east wall", new Vector3(12f, y + 2.1f, 0),
                 new Vector3(0.28f, 4.2f, 24f), wallMaterial, root);
             CreateVisualBlock("Hospital outer west wall", new Vector3(-12f, y + 2.1f, 0),
-                new Vector3(0.28f, 4.2f, 24f), wall, root);
+                new Vector3(0.28f, 4.2f, 24f), wallMaterial, root);
 
             // Dark wall protection strips and repeated ceiling fixtures establish
             // a recognizable institutional scale without adding NavMesh blockers.
             CreateVisualBlock("Wall protection strip north", new Vector3(0, y + 0.82f, 11.82f),
                 new Vector3(21.5f, 0.22f, 0.08f), accentMaterial, root);
             CreateVisualBlock("Wall protection strip south", new Vector3(0, y + 0.82f, -11.82f),
-                new Vector3(21.5f, 0.22f, 0.08f), wallAccent, root);
+                new Vector3(21.5f, 0.22f, 0.08f), accentMaterial, root);
 
             for (int x = -1; x <= 1; x++)
             {
@@ -363,7 +363,8 @@ public static class SilencePrototypeBootstrap
     {
         // These points sit on the open floor wings, away from the ramp edges.
         // The check runs immediately after the runtime bake and reports whether
-        // the same NavMesh island can reach all three levels.
+        // the 1F start point can reach each of the other four floors.
+        string[] floorNames = { "1F", "2F", "B1", "B2", "B3" };
         Vector3[] checkpoints =
         {
             new Vector3(0f, 4.3f, -8.5f),
@@ -383,7 +384,7 @@ public static class SilencePrototypeBootstrap
         {
             if (!NavMesh.SamplePosition(checkpoints[i], out NavMeshHit end, 2f, NavMesh.AllAreas))
             {
-                Debug.LogWarning("[SILENCE NAV TEST] Could not sample floor " + (i + 1) + " checkpoint.");
+                Debug.LogWarning("[SILENCE NAV TEST] Could not sample " + floorNames[i] + " checkpoint.");
                 continue;
             }
 
@@ -391,9 +392,9 @@ public static class SilencePrototypeBootstrap
             bool calculated = NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path);
             bool complete = calculated && path.status == NavMeshPathStatus.PathComplete;
             if (complete)
-                Debug.Log("[SILENCE NAV TEST] 1F -> checkpoint " + (i + 1) + " connected. Corners: " + path.corners.Length);
+                Debug.Log("[SILENCE NAV TEST] 1F -> " + floorNames[i] + " connected. Corners: " + path.corners.Length);
             else
-                Debug.LogWarning("[SILENCE NAV TEST] Floor 1 -> Floor " + (i + 1) + " is NOT fully connected. Status: " + path.status);
+                Debug.LogWarning("[SILENCE NAV TEST] 1F -> " + floorNames[i] + " is NOT fully connected. Status: " + path.status);
         }
     }
 
