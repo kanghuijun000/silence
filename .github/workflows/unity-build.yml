@@ -31,102 +31,108 @@ jobs:
       - name: Validate Unity Personal credentials
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          missing=0
-          for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Missing required GitHub Actions secret: $name"
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            echo "Add the three values in Settings → Secrets and variables → Actions. Never paste credentials or license contents into chat or commit them."
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::error::UNITY_EMAIL and UNITY_PASSWORD are required."
+            exit 1
+          fi
+          if [ -z "$UNITY_LICENSE" ] && [ -z "$UNITY_SERIAL" ]; then
+            echo "::error::Provide either a complete UNITY_LICENSE ULF or UNITY_SERIAL secret."
             exit 1
           fi
 
-      - name: Validate and normalize Unity Personal license
+      - name: Validate Unity license and prepare serial
         env:
           UNITY_LICENSE_INPUT: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL_INPUT: ${{ secrets.UNITY_SERIAL }}
         run: |
           node <<'NODE'
           const fs = require('fs');
           const input = process.env.UNITY_LICENSE_INPUT || '';
-          let license = input;
-          let decodedBase64 = false;
+          const suppliedSerial = (process.env.UNITY_SERIAL_INPUT || '').trim();
+          const serialPattern = /^[A-Z0-9]{2}(?:-[A-Z0-9]{4}){5}$/;
+          let serial = '';
 
-          const hasDeveloperData = value => /<DeveloperData\b/i.test(value);
-          if (!hasDeveloperData(license)) {
-            const compact = input.replace(/\s+/g, '');
-            const looksBase64 = compact.length > 0 &&
-              compact.length % 4 === 0 &&
-              /^[A-Za-z0-9+/]*={0,2}$/.test(compact);
-            if (looksBase64) {
-              const bytes = Buffer.from(compact, 'base64');
-              const roundTrip = bytes.toString('base64').replace(/=+$/, '');
-              if (roundTrip === compact.replace(/=+$/, '')) {
-                const candidate = bytes.toString('utf8').replace(/^\uFEFF/, '');
-                if (hasDeveloperData(candidate)) {
-                  license = candidate;
-                  decodedBase64 = true;
+          if (suppliedSerial) {
+            if (!serialPattern.test(suppliedSerial)) {
+              console.error('::error::UNITY_SERIAL exists but does not match the expected Unity serial format.');
+              process.exit(1);
+            }
+            serial = suppliedSerial;
+            console.log('A direct Unity serial secret was found and its format is valid.');
+          } else {
+            let license = input.replace(/^\uFEFF/, '');
+            let decodedBase64 = false;
+            const hasDeveloperData = value => /<DeveloperData\b/i.test(value);
+
+            if (!hasDeveloperData(license)) {
+              const compact = input.replace(/\s+/g, '');
+              const looksBase64 = compact.length > 0 &&
+                compact.length % 4 === 0 &&
+                /^[A-Za-z0-9+/]*={0,2}$/.test(compact);
+              if (looksBase64) {
+                const bytes = Buffer.from(compact, 'base64');
+                const roundTrip = bytes.toString('base64').replace(/=+$/, '');
+                if (roundTrip === compact.replace(/=+$/, '')) {
+                  const candidate = bytes.toString('utf8').replace(/^\uFEFF/, '');
+                  if (hasDeveloperData(candidate)) {
+                    license = candidate;
+                    decodedBase64 = true;
+                  }
                 }
               }
             }
-          }
 
-          const element = license.match(/<DeveloperData\b[^>]*>/i);
-          if (!element) {
-            const compact = input.replace(/\s+/g, '');
-            const looksBase64 = compact.length > 0 &&
-              compact.length % 4 === 0 &&
-              /^[A-Za-z0-9+/]*={0,2}$/.test(compact);
-            let decodedLength = 0;
-            let decodedHasTag = false;
-            if (looksBase64) {
-              const bytes = Buffer.from(compact, 'base64');
-              decodedLength = bytes.length;
-              decodedHasTag = hasDeveloperData(bytes.toString('utf8'));
+            const element = license.match(/<DeveloperData\b[^>]*>/i);
+            if (!element) {
+              const compact = input.replace(/\s+/g, '');
+              const looksBase64 = compact.length > 0 &&
+                compact.length % 4 === 0 &&
+                /^[A-Za-z0-9+/]*={0,2}$/.test(compact);
+              let decodedLength = 0;
+              let decodedHasTag = false;
+              if (looksBase64) {
+                const bytes = Buffer.from(compact, 'base64');
+                decodedLength = bytes.length;
+                decodedHasTag = hasDeveloperData(bytes.toString('utf8'));
+              }
+              console.error('::error::No complete Unity ULF DeveloperData element was found.');
+              console.error('Safe diagnostics — input characters:', input.length);
+              console.error('Safe diagnostics — raw XML detected:', /<\?xml|<root\b/i.test(input) ? 'yes' : 'no');
+              console.error('Safe diagnostics — Base64 format detected:', looksBase64 ? 'yes' : 'no');
+              console.error('Safe diagnostics — Base64 decoded bytes:', decodedLength);
+              console.error('Safe diagnostics — DeveloperData after Base64 decode:', decodedHasTag ? 'yes' : 'no');
+              console.error('Add a valid UNITY_SERIAL secret or provide the complete ULF. No license data was printed.');
+              process.exit(1);
             }
-            console.error('::error::UNITY_LICENSE does not contain a readable Unity ULF DeveloperData element.');
-            console.error('Safe diagnostics — input characters:', input.length);
-            console.error('Safe diagnostics — raw XML detected:', /<\?xml|<root\b/i.test(input) ? 'yes' : 'no');
-            console.error('Safe diagnostics — Base64 format detected:', looksBase64 ? 'yes' : 'no');
-            console.error('Safe diagnostics — Base64 decoded bytes:', decodedLength);
-            console.error('Safe diagnostics — DeveloperData after Base64 decode:', decodedHasTag ? 'yes' : 'no');
-            console.error('No license content or serial was printed.');
-            process.exit(1);
+
+            const value = element[0].match(/\bValue\s*=\s*(["'])(.*?)\1/i);
+            if (!value) {
+              console.error('::error::The ULF DeveloperData element has no Value attribute.');
+              process.exit(1);
+            }
+            const payload = value[2];
+            const decoded = Buffer.from(payload, 'base64').toString('binary');
+            serial = decoded.slice(4);
+            if (!serialPattern.test(serial)) {
+              console.error('::error::The ULF DeveloperData payload does not decode to a valid Unity serial format.');
+              process.exit(1);
+            }
+            console.log('Unity ULF parsed successfully.');
+            console.log('Input characters:', input.length);
+            console.log('Base64-wrapped ULF decoded:', decodedBase64 ? 'yes' : 'no');
+            console.log('DeveloperData payload length:', payload.length);
+            console.log('Decoded serial length:', serial.length);
+            console.log('Decoded serial format valid: yes');
           }
 
-          const value = element[0].match(/\bValue\s*=\s*(["'])(.*?)\1/i);
-          if (!value) {
-            console.error('::error::The ULF DeveloperData element is present but has no Value attribute.');
-            process.exit(1);
-          }
-          const payload = value[2];
-          const decoded = Buffer.from(payload, 'base64').toString('binary');
-          const serial = decoded.slice(4);
-          const validFormat = /^[A-Z0-9]{2}(?:-[A-Z0-9]{4}){5}$/.test(serial);
-          console.log('Unity ULF structure detected.');
-          console.log('Input characters:', input.length);
-          console.log('Base64-wrapped ULF decoded:', decodedBase64 ? 'yes' : 'no');
-          console.log('DeveloperData payload length:', payload.length);
-          console.log('Decoded serial length:', serial.length);
-          console.log('Decoded serial format valid:', validFormat ? 'yes' : 'no');
-          if (!validFormat) {
-            console.error('::error::DeveloperData exists, but its decoded serial format is invalid.');
-            console.error('The serial itself is intentionally not printed.');
-            process.exit(1);
-          }
-
-          const normalized = license.replace(
-            /<DeveloperData\b[^>]*>(?:[\s\S]*?<\/DeveloperData>)?/i,
-            '<DeveloperData Value="' + payload + '"/>'
-          );
-          const delimiter = 'UNITY_LICENSE_EOF_' + require('crypto').randomBytes(16).toString('hex');
+          const delimiter = 'UNITY_SERIAL_EOF_' + require('crypto').randomBytes(16).toString('hex');
           fs.appendFileSync(process.env.GITHUB_ENV,
-            'UNITY_LICENSE_NORMALIZED<<' + delimiter + '\n' +
-            normalized + '\n' + delimiter + '\n');
+            'UNITY_SERIAL_NORMALIZED<<' + delimiter + '\n' +
+            serial + '\n' + delimiter + '\n');
           NODE
 
       - name: Cache CC0 environment models
@@ -141,7 +147,7 @@ jobs:
       - name: Build with Unity
         uses: game-ci/unity-builder@v4
         env:
-          UNITY_LICENSE: ${{ env.UNITY_LICENSE_NORMALIZED }}
+          UNITY_SERIAL: ${{ env.UNITY_SERIAL_NORMALIZED }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
