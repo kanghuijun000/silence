@@ -41,6 +41,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
     private Text sensorButtonText;
     private Text runButtonText;
     private RectTransform mapRect;
+    private RectTransform actionPanel;
     private RectTransform endPanel;
     private bool built;
 
@@ -145,25 +146,25 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(18f, 43f),
             new Vector2(-36f, 8f), new Color(0.88f, 0.3f, 0.18f, 1f));
 
-        var rightPanel = CreatePanel(canvas.transform, "Action Panel",
+        actionPanel = CreatePanel(canvas.transform, "Action Panel",
             new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
             new Vector2(300f, 154f), new Vector2(-28f, 28f),
             new Color(0.015f, 0.025f, 0.032f, 0.82f));
 
-        sensorButton = CreateButton(rightPanel, "Detector Button", "감지기 사용",
+        sensorButton = CreateButton(actionPanel, "Detector Button", "감지기 사용",
             new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(12f, -12f),
             new Vector2(-24f, 58f), new Color(0.12f, 0.34f, 0.38f, 0.96f), out sensorButtonText);
         sensorButton.onClick.AddListener(() => sensor?.UseSensor());
 
-        runButton = CreateButton(rightPanel, "Run Button", "달리기: 꺼짐",
+        runButton = CreateButton(actionPanel, "Run Button", "달리기: 꺼짐",
             new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(12f, 12f),
             new Vector2(-24f, 58f), new Color(0.22f, 0.25f, 0.28f, 0.96f), out runButtonText);
         runButton.onClick.AddListener(() => player?.ToggleMobileRun());
 
-        chargeText = CreateText(rightPanel, "", 15, FontStyle.Normal, TextAnchor.MiddleCenter,
+        chargeText = CreateText(actionPanel, "", 15, FontStyle.Normal, TextAnchor.MiddleCenter,
             new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(10f, -4f),
             new Vector2(-20f, 20f), new Color(0.68f, 0.84f, 0.84f, 1f));
-        chargeFill = CreateBar(rightPanel, "Charge Bar",
+        chargeFill = CreateBar(actionPanel, "Charge Bar",
             new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(12f, -23f),
             new Vector2(-24f, 7f), new Color(0.35f, 0.75f, 0.8f, 1f));
 
@@ -171,6 +172,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         {
             runButton.gameObject.SetActive(false);
             sensorButton.gameObject.SetActive(false);
+            actionPanel.gameObject.SetActive(false);
         }
 
         statusText = CreateText(canvas.transform, "Status Message", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
@@ -252,6 +254,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
 
         startPanel.gameObject.SetActive(!SilencePrototypeGameState.HasStarted && !SilencePrototypeGameState.IsOver);
         pausePanel.gameObject.SetActive(SilencePrototypeGameState.IsPaused);
+        actionPanel.gameObject.SetActive(Application.isMobilePlatform || sensor.IsCharging);
         pauseButton.gameObject.SetActive(Application.isMobilePlatform &&
             SilencePrototypeGameState.HasStarted && !SilencePrototypeGameState.IsOver);
 
