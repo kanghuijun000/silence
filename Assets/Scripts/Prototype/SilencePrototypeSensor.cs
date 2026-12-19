@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Temporary sensor and minimap UI for the first playable test slice.
-/// Five charges; each pulse lasts five seconds.
+/// Temporary sensor, battery, minimap and status HUD for the playable test slice.
+/// Five charges; each pulse lasts five seconds. Recharge at the marked station.
 /// </summary>
 public sealed class SilencePrototypeSensor : MonoBehaviour
 {
@@ -12,8 +12,15 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
     private int charges = MaxCharges;
     private float pulseEndsAt;
     private bool wasDetected;
+    private bool mobileRunEnabled;
+    private SilencePrototypePlayerController playerController;
 
     private bool IsActive => Time.time < pulseEndsAt;
+
+    private void Awake()
+    {
+        playerController = GetComponent<SilencePrototypePlayerController>();
+    }
 
     private void Update()
     {
@@ -34,6 +41,12 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
         pulseEndsAt = Time.time + PulseDuration;
         SilencePrototypeMonsterAI.Instance?.SetDetected(true);
         wasDetected = true;
+        SilencePrototypeNoise.Emit(transform.position, 18f);
+    }
+
+    public void Recharge()
+    {
+        charges = MaxCharges;
     }
 
     private void OnGUI()
@@ -42,26 +55,70 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
         float buttonWidth = Mathf.Clamp(Screen.width * 0.34f, 150f, 230f);
         float buttonHeight = Mathf.Clamp(Screen.height * 0.075f, 48f, 66f);
 
-        GUI.Box(new Rect(margin, margin, 190f, 58f),
-            "SILENCE  |  감지기 배터리 " + charges + "/" + MaxCharges);
+        GUI.Box(new Rect(margin, margin, 205f, 58f),
+            "SILENCE  |  감지기 " + charges + "/" + MaxCharges);
 
         string sensorLabel = IsActive ? "탐지 중..." : "감지기 사용 (E)";
         if (GUI.Button(new Rect(margin, margin + 66f, buttonWidth, buttonHeight), sensorLabel))
             ActivateSensor();
 
-        float mapSize = Mathf.Clamp(Screen.width * 0.22f, 112f, 168f);
-        Rect map = new Rect(Screen.width - mapSize - margin, margin, mapSize, mapSize);
-        GUI.Box(map, "MINIMAP");
+        if (Application.isMobilePlatform)
+        {
+            Rect runRect = new Rect(margin, Screen.height - buttonHeight - margin, buttonWidth, buttonHeight);
+            if (GUI.Button(runRect, mobileRunEnabled ? "달리기: 켜짐" : "달리기: 꺼짐"))
+            {
+                mobileRunEnabled = !mobileRunEnabled;
+                playerController?.SetMobileRun(mobileRunEnabled);
+            }
+        }
 
-        DrawMapDot(map, transform.position, Color.green);
-        if (IsActive && SilencePrototypeMonsterAI.Instance != null)
-            DrawMapDot(map, SilencePrototypeMonsterAI.Instance.WorldPosition, Color.red);
+        DrawExcitementMeter(margin);
+        DrawMinimap(margin);
 
         if (SilencePrototypeExit.HasEscaped)
         {
             Rect banner = new Rect(Screen.width * 0.2f, Screen.height * 0.42f, Screen.width * 0.6f, 70f);
             GUI.Box(banner, "탈출 성공!  프로토타입 테스트 완료");
         }
+    }
+
+    private void DrawExcitementMeter(float margin)
+    {
+        var monster = SilencePrototypeMonsterAI.Instance;
+        if (monster == null) return;
+
+        Rect meter = new Rect(margin, margin + 142f, Mathf.Clamp(Screen.width * 0.42f, 170f, 270f), 22f);
+        GUI.Box(meter, GUIContent.none);
+        Rect fill = new Rect(meter.x + 3f, meter.y + 3f, (meter.width - 6f) * monster.Excitement / 100f, meter.height - 6f);
+        Color previous = GUI.color;
+        GUI.color = monster.Excitement > 70f ? new Color(0.85f, 0.16f, 0.1f) : new Color(0.9f, 0.62f, 0.15f);
+        GUI.DrawTexture(fill, Texture2D.whiteTexture);
+        GUI.color = previous;
+
+        GUI.Label(new Rect(meter.x, meter.y + 24f, meter.width + 40f, 24f),
+            "괴물 흥분도 " + Mathf.RoundToInt(monster.Excitement) + "  |  " + StateLabel(monster.State));
+    }
+
+    private string StateLabel(SilencePrototypeMonsterAI.MonsterState state)
+    {
+        switch (state)
+        {
+            case SilencePrototypeMonsterAI.MonsterState.Investigate: return "소리 조사";
+            case SilencePrototypeMonsterAI.MonsterState.Chase: return "추격";
+            case SilencePrototypeMonsterAI.MonsterState.Search: return "수색";
+            default: return "배회";
+        }
+    }
+
+    private void DrawMinimap(float margin)
+    {
+        float mapSize = Mathf.Clamp(Screen.width * 0.22f, 112f, 168f);
+        Rect map = new Rect(Screen.width - mapSize - margin, margin, mapSize, mapSize);
+        GUI.Box(map, "MINIMAP");
+        DrawMapDot(map, transform.position, Color.green);
+
+        if (IsActive && SilencePrototypeMonsterAI.Instance != null)
+            DrawMapDot(map, SilencePrototypeMonsterAI.Instance.WorldPosition, Color.red);
     }
 
     private void DrawMapDot(Rect map, Vector3 worldPosition, Color color)
