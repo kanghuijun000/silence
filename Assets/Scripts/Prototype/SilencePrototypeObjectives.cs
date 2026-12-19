@@ -204,6 +204,8 @@ public sealed class SilencePrototypeInteractable : MonoBehaviour
         {
             used = true;
             actor.ClearActive(this);
+            if (renderers == null || renderers.Length == 0)
+                renderers = GetComponentsInChildren<Renderer>(true);
             foreach (Renderer item in renderers)
             {
                 if (item != null)
