@@ -76,7 +76,7 @@ public static class SilenceCC0AssetInstaller
         bool missing = false;
         foreach (var asset in Assets)
         {
-            if (!File.Exists(asset.ResourcePath) || new FileInfo(asset.ResourcePath).Length < 100000)
+            if (!IsValidGlb(asset.ResourcePath))
             {
                 missing = true;
                 break;
@@ -84,6 +84,20 @@ public static class SilenceCC0AssetInstaller
         }
 
         if (missing) StartDownload();
+    }
+
+
+    private static bool IsValidGlb(string path)
+    {
+        if (!File.Exists(path) || new FileInfo(path).Length < 100000) return false;
+        using (var stream = File.OpenRead(path))
+        {
+            if (stream.Length < 4) return false;
+            return stream.ReadByte() == 0x67 &&
+                   stream.ReadByte() == 0x6c &&
+                   stream.ReadByte() == 0x54 &&
+                   stream.ReadByte() == 0x46;
+        }
     }
 
     private static void StartDownload()
@@ -99,7 +113,7 @@ public static class SilenceCC0AssetInstaller
         while (nextAssetIndex < Assets.Length)
         {
             var entry = Assets[nextAssetIndex++];
-            if (File.Exists(entry.ResourcePath) && new FileInfo(entry.ResourcePath).Length >= 100000)
+            if (IsValidGlb(entry.ResourcePath))
                 continue;
 
             string directory = Path.GetDirectoryName(entry.ResourcePath);
@@ -131,13 +145,16 @@ public static class SilenceCC0AssetInstaller
         }
 
         EditorApplication.update -= PollDownload;
-        if (activeRequest.result == UnityWebRequest.Result.Success)
+        if (activeRequest.result == UnityWebRequest.Result.Success && IsValidGlb(activeAsset.ResourcePath))
         {
-            Debug.Log("[SILENCE] CC0 asset downloaded: " + activeAsset.Name);
+            Debug.Log("[SILENCE] CC0 asset downloaded and GLB header verified: " + activeAsset.Name);
         }
         else
         {
-            Debug.LogWarning("[SILENCE] Asset download failed: " + activeAsset.Name + " · " + activeRequest.error);
+            string reason = activeRequest.result == UnityWebRequest.Result.Success
+                ? "invalid GLB header or file size"
+                : activeRequest.error;
+            Debug.LogWarning("[SILENCE] Asset download failed: " + activeAsset.Name + " · " + reason);
             if (File.Exists(activeAsset.ResourcePath))
                 File.Delete(activeAsset.ResourcePath);
         }
