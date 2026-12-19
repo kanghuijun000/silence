@@ -56,9 +56,9 @@ jobs:
           let license = input;
           let decodedBase64 = false;
 
-          const hasDeveloperData = value => /<DeveloperData\\b/i.test(value);
+          const hasDeveloperData = value => /<DeveloperData\b/i.test(value);
           if (!hasDeveloperData(license)) {
-            const compact = input.replace(/\\s+/g, '');
+            const compact = input.replace(/\s+/g, '');
             const looksBase64 = compact.length > 0 &&
               compact.length % 4 === 0 &&
               /^[A-Za-z0-9+/]*={0,2}$/.test(compact);
@@ -66,7 +66,7 @@ jobs:
               const bytes = Buffer.from(compact, 'base64');
               const roundTrip = bytes.toString('base64').replace(/=+$/, '');
               if (roundTrip === compact.replace(/=+$/, '')) {
-                const candidate = bytes.toString('utf8').replace(/^\\uFEFF/, '');
+                const candidate = bytes.toString('utf8').replace(/^\uFEFF/, '');
                 if (hasDeveloperData(candidate)) {
                   license = candidate;
                   decodedBase64 = true;
@@ -75,9 +75,9 @@ jobs:
             }
           }
 
-          const element = license.match(/<DeveloperData\\b[^>]*>/i);
+          const element = license.match(/<DeveloperData\b[^>]*>/i);
           if (!element) {
-            const compact = input.replace(/\\s+/g, '');
+            const compact = input.replace(/\s+/g, '');
             const looksBase64 = compact.length > 0 &&
               compact.length % 4 === 0 &&
               /^[A-Za-z0-9+/]*={0,2}$/.test(compact);
@@ -90,7 +90,7 @@ jobs:
             }
             console.error('::error::UNITY_LICENSE does not contain a readable Unity ULF DeveloperData element.');
             console.error('Safe diagnostics — input characters:', input.length);
-            console.error('Safe diagnostics — raw XML detected:', /<\\?xml|<root\\b/i.test(input) ? 'yes' : 'no');
+            console.error('Safe diagnostics — raw XML detected:', /<\?xml|<root\b/i.test(input) ? 'yes' : 'no');
             console.error('Safe diagnostics — Base64 format detected:', looksBase64 ? 'yes' : 'no');
             console.error('Safe diagnostics — Base64 decoded bytes:', decodedLength);
             console.error('Safe diagnostics — DeveloperData after Base64 decode:', decodedHasTag ? 'yes' : 'no');
@@ -98,7 +98,7 @@ jobs:
             process.exit(1);
           }
 
-          const value = element[0].match(/\\bValue\\s*=\\s*(['"])(.*?)\\1/i);
+          const value = element[0].match(/\bValue\s*=\s*(["'])(.*?)\1/i);
           if (!value) {
             console.error('::error::The ULF DeveloperData element is present but has no Value attribute.');
             process.exit(1);
@@ -120,13 +120,13 @@ jobs:
           }
 
           const normalized = license.replace(
-            /<DeveloperData\\b[^>]*>(?:[\\s\\S]*?<\\/DeveloperData>)?/i,
+            /<DeveloperData\b[^>]*>(?:[\s\S]*?<\/DeveloperData>)?/i,
             '<DeveloperData Value="' + payload + '"/>'
           );
           const delimiter = 'UNITY_LICENSE_EOF_' + require('crypto').randomBytes(16).toString('hex');
           fs.appendFileSync(process.env.GITHUB_ENV,
-            'UNITY_LICENSE_NORMALIZED<<' + delimiter + '\\n' +
-            normalized + '\\n' + delimiter + '\\n');
+            'UNITY_LICENSE_NORMALIZED<<' + delimiter + '\n' +
+            normalized + '\n' + delimiter + '\n');
           NODE
 
       - name: Cache CC0 environment models
