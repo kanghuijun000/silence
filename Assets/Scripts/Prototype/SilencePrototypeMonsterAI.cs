@@ -434,6 +434,16 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         hasRequestedDestination = false;
         nextPathUpdate = 0f;
         lastProgressAt = Time.time;
+
+        if (state == MonsterState.Search)
+        {
+            // A search point that remains blocked despite a complete path is
+            // not worth retrying repeatedly; move on to the next sweep point.
+            agent.ResetPath();
+            nextSearchMoveAt = Time.time;
+            return;
+        }
+
         if (hadGoal)
             MoveTo(retryGoal);
     }
