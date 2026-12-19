@@ -45,6 +45,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
     private Button pauseButton;
     private Button interactionButton;
     private Text interactionButtonText;
+    private Text interactionPromptText;
     private RectTransform startPanel;
     private RectTransform pausePanel;
     private Text sensorButtonText;
@@ -207,6 +208,12 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         interactionButton.gameObject.SetActive(false);
         interactionButtonRect = interactionButton.GetComponent<RectTransform>();
         interactionButtonRect.pivot = new Vector2(1f, 0.5f);
+
+        interactionPromptText = CreateText(canvas.transform, "Interaction Prompt", 20,
+            FontStyle.Bold, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 150f),
+            new Vector2(440f, 44f), new Color(0.9f, 0.96f, 0.94f, 1f));
+        interactionPromptText.gameObject.SetActive(false);
     }
 
     private void BuildStartPausePanels()
@@ -289,8 +296,12 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
 
         bool canInteract = interaction != null && interaction.CanInteract;
         interactionButton.gameObject.SetActive(Application.isMobilePlatform && canInteract);
+        interactionPromptText.gameObject.SetActive(!Application.isMobilePlatform && canInteract);
         if (canInteract)
+        {
             interactionButtonText.text = interaction.ActivePrompt;
+            interactionPromptText.text = "F  ·  " + interaction.ActivePrompt;
+        }
 
         int floor = Mathf.Clamp(player.CurrentFloorIndex, 0, FloorNames.Length - 1);
         floorText.text = FloorNames[floor];
