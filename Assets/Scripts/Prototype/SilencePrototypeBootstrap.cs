@@ -466,7 +466,41 @@ public static class SilencePrototypeBootstrap
         instance.transform.position = position;
         instance.transform.rotation = rotation;
         instance.transform.localScale = Vector3.one * uniformScale;
+        AddStaticPropCollision(resourcePath, position, rotation, parent);
         return true;
+    }
+
+    private static void AddStaticPropCollision(string resourcePath, Vector3 position,
+        Quaternion rotation, Transform parent)
+    {
+        Vector3 size;
+        if (resourcePath == "Silence/Props/Wheelchair")
+            size = new Vector3(0.85f, 1.25f, 0.85f);
+        else if (resourcePath == "Silence/Props/IVStand")
+            size = new Vector3(0.38f, 1.75f, 0.38f);
+        else if (resourcePath == "Silence/Props/InstrumentTrolley")
+            size = new Vector3(0.95f, 1.2f, 0.72f);
+        else if (resourcePath == "Silence/Props/PrivacyScreen")
+            size = new Vector3(1.45f, 1.8f, 0.28f);
+        else if (resourcePath == "Silence/Props/CNCMachine")
+            size = new Vector3(2.5f, 1.8f, 2.2f);
+        else if (resourcePath == "Silence/Props/RobotArm")
+            size = new Vector3(1.45f, 1.8f, 1.45f);
+        else
+            return;
+
+        var obstacleObject = new GameObject("Static prop collision · " + resourcePath);
+        obstacleObject.transform.SetParent(parent);
+        obstacleObject.transform.position = position + Vector3.up * (size.y * 0.5f);
+        obstacleObject.transform.rotation = rotation;
+
+        var collider = obstacleObject.AddComponent<BoxCollider>();
+        collider.size = size;
+
+        var obstacle = obstacleObject.AddComponent<NavMeshObstacle>();
+        obstacle.shape = NavMeshObstacleShape.Box;
+        obstacle.size = size;
+        obstacle.carving = true;
     }
 
     private static GameObject CreateVisualBlock(string name, Vector3 position, Vector3 scale,
