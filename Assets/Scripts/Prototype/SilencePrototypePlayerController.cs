@@ -17,7 +17,10 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
     private float pitch;
     private float verticalVelocity;
     private Vector2 touchMove;
-    private Vector2 lookDelta;
+    private float nextFootstepNoise;
+
+    public bool IsMoving { get; private set; }
+    public bool IsRunning { get; private set; }
 
     private void Awake()
     {
@@ -34,15 +37,24 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
         move += ReadTouchMove();
         move = Vector2.ClampMagnitude(move, 1f);
 
-        bool running = Input.GetKey(KeyCode.LeftShift);
-        float speed = running ? runSpeed : walkSpeed;
+        IsMoving = move.sqrMagnitude > 0.04f;
+        IsRunning = IsMoving && Input.GetKey(KeyCode.LeftShift);
+        float speed = IsRunning ? runSpeed : walkSpeed;
         Vector3 horizontal = transform.right * move.x + transform.forward * move.y;
 
         if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
         verticalVelocity += gravity * Time.deltaTime;
         controller.Move((horizontal * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
 
+        EmitFootstepNoise();
         ApplyLook();
+    }
+
+    private void EmitFootstepNoise()
+    {
+        if (!IsMoving || !controller.isGrounded || Time.time < nextFootstepNoise) return;
+        nextFootstepNoise = Time.time + (IsRunning ? 0.48f : 0.82f);
+        SilencePrototypeNoise.Emit(transform.position, IsRunning ? 13f : 6f);
     }
 
     private Vector2 ReadTouchMove()
