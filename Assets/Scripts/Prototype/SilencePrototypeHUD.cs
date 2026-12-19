@@ -237,7 +237,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             new Vector2(640f, 240f), Vector2.zero,
             new Color(0.01f, 0.02f, 0.028f, 0.96f));
         endText = CreateText(endPanel, "End Message", 34, FontStyle.Bold, TextAnchor.MiddleCenter,
-            new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 42f),
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -72f),
             new Vector2(-48f, 80f), new Color(0.92f, 0.95f, 0.92f, 1f));
         endRestartButton = CreateButton(endPanel, "End Restart Button", "다시 시작",
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 48f),
