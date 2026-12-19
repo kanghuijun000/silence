@@ -42,6 +42,7 @@ public static class SilencePrototypeBootstrap
             player.GetComponent<SilencePrototypeSensor>());
         root.AddComponent<SilencePrototypeNavDiagnostics>();
         root.AddComponent<SilencePrototypeApplicationLifecycle>();
+        root.AddComponent<SilenceQualitySettings>();
     }
 
 
