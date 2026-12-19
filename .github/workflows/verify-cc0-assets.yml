@@ -52,8 +52,12 @@ jobs:
           )
           missing=0
           for file in "${files[@]}"; do
-            if [[ -s "$file" ]] && [[ "$(wc -c < "$file")" -ge 100000 ]]; then
-              echo "OK: $file ($(wc -c < "$file") bytes)"
+            magic=""
+            if [[ -s "$file" ]]; then
+              magic="$(head -c 4 "$file")"
+            fi
+            if [[ -s "$file" ]] && [[ "$(wc -c < "$file")" -ge 100000 ]] && [[ "$magic" == "glTF" ]]; then
+              echo "OK: $file ($(wc -c < "$file") bytes, GLB signature valid)"
             else
               echo "::error::Missing or incomplete model: $file"
               missing=$((missing + 1))
