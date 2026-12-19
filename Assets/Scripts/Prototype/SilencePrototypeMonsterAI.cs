@@ -23,6 +23,11 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     private NavMeshAgent agent;
     private Transform target;
     private Renderer bodyRenderer;
+    private Animator bodyAnimator;
+    private int animatorSpeedHash;
+    private bool hasAnimatorSpeed;
+    private int animatorChaseHash;
+    private bool hasAnimatorChase;
     private Color normalColor;
     private bool sensorHighlight;
     private float nextPathUpdate;
@@ -82,7 +87,9 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         Instance = this;
         agent = GetComponent<NavMeshAgent>();
         bodyRenderer = GetComponentInChildren<Renderer>();
+        bodyAnimator = GetComponentInChildren<Animator>();
         if (bodyRenderer != null) normalColor = bodyRenderer.material.color;
+        CacheAnimatorParameters();
         lastProgressPosition = transform.position;
         lastProgressAt = Time.time;
     }
@@ -145,7 +152,43 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         }
 
         RecoverIfStuck();
+        UpdateAnimationParameters();
         RefreshVisualState();
+    }
+
+    private void CacheAnimatorParameters()
+    {
+        if (bodyAnimator == null || bodyAnimator.runtimeAnimatorController == null) return;
+
+        foreach (AnimatorControllerParameter parameter in bodyAnimator.parameters)
+        {
+            if (parameter.name == "Speed" || parameter.name == "MoveSpeed" || parameter.name == "MotionSpeed")
+            {
+                animatorSpeedHash = Animator.StringToHash(parameter.name);
+                hasAnimatorSpeed = parameter.type == AnimatorControllerParameterType.Float;
+            }
+            else if (parameter.name == "IsChasing" || parameter.name == "Chasing")
+            {
+                animatorChaseHash = Animator.StringToHash(parameter.name);
+                hasAnimatorChase = parameter.type == AnimatorControllerParameterType.Bool;
+            }
+        }
+    }
+
+    private void UpdateAnimationParameters()
+    {
+        if (bodyAnimator == null || !bodyAnimator.isActiveAndEnabled) return;
+
+        if (hasAnimatorSpeed)
+        {
+            float normalizedSpeed = agent.speed > 0.01f
+                ? Mathf.Clamp01(agent.velocity.magnitude / agent.speed)
+                : 0f;
+            bodyAnimator.SetFloat(animatorSpeedHash, normalizedSpeed, 0.12f, Time.deltaTime);
+        }
+
+        if (hasAnimatorChase)
+            bodyAnimator.SetBool(animatorChaseHash, state == MonsterState.Chase);
     }
 
     private bool CanSeeTarget()
