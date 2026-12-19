@@ -101,7 +101,7 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
     private Vector2 ReadTouchMove()
     {
         touchMove = Vector2.zero;
-        float safeBottom = Mathf.Clamp(Screen.height * 0.16f, 48f, 96f);
+        float safeBottom = Mathf.Clamp(Screen.height * 0.24f, 72f, 130f);
         float safeTop = Mathf.Clamp(Screen.height * 0.22f, 64f, 128f);
 
         if (Input.touchCount == 0)
@@ -155,7 +155,7 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
 
         foreach (Touch touch in Input.touches)
         {
-            float safeBottom = Mathf.Clamp(Screen.height * 0.16f, 48f, 96f);
+            float safeBottom = Mathf.Clamp(Screen.height * 0.24f, 72f, 130f);
             float safeTop = Mathf.Clamp(Screen.height * 0.24f, 72f, 140f);
             bool outsideHud = touch.position.y > safeBottom && touch.position.y < Screen.height - safeTop;
             if (touch.position.x >= Screen.width * 0.48f && outsideHud && touch.phase == TouchPhase.Moved)
