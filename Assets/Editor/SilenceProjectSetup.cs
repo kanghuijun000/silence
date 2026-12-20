@@ -118,11 +118,14 @@ public static class SilenceProjectSetup
         ConfigureRuntimeShaders();
 
         PlayerSettings.colorSpace = ColorSpace.Linear;
+        // SILENCE is strictly landscape-only. Keep the initial orientation
+        // on LandscapeLeft and disable every autorotation target so Android
+        // cannot flip or rotate the game after launch.
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.allowedAutorotateToPortrait = false;
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
-        PlayerSettings.allowedAutorotateToLandscapeLeft = true;
-        PlayerSettings.allowedAutorotateToLandscapeRight = true;
+        PlayerSettings.allowedAutorotateToLandscapeLeft = false;
+        PlayerSettings.allowedAutorotateToLandscapeRight = false;
 
         // Android distribution: use IL2CPP and ship both common ARM ABIs.
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
