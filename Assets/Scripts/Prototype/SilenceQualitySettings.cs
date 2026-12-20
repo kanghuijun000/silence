@@ -33,14 +33,14 @@ public sealed class SilenceQualitySettings : MonoBehaviour
     private static readonly Preset[] Presets =
     {
         new Preset { Label = "고화질", RenderScale = 1.15f, ShadowDistance = 65f,
-            ShadowResolution = ShadowResolution.VeryHigh, LodBias = 1.7f, Msaa = 4, ShadowCascades = 4,
+            ShadowResolution = UnityEngine.ShadowResolution.VeryHigh, LodBias = 1.7f, Msaa = 4, ShadowCascades = 4,
             BloomIntensity = 0.32f, FilmGrainIntensity = 0.08f },
         new Preset { Label = "기본", RenderScale = 1.0f, ShadowDistance = 45f,
-            ShadowResolution = ShadowResolution.High, LodBias = 1.35f, Msaa = 2, ShadowCascades = 2,
+            ShadowResolution = UnityEngine.ShadowResolution.High, LodBias = 1.35f, Msaa = 2, ShadowCascades = 2,
             BloomIntensity = 0.24f, FilmGrainIntensity = 0.05f },
         // Keep full textures, scene lighting and shadows. Reduce pixel/shadow cost first.
         new Preset { Label = "저화질 · 성능 최적화", RenderScale = 0.9f, ShadowDistance = 32f,
-            ShadowResolution = ShadowResolution.Medium, LodBias = 1.15f, Msaa = 2, ShadowCascades = 2,
+            ShadowResolution = UnityEngine.ShadowResolution.Medium, LodBias = 1.15f, Msaa = 2, ShadowCascades = 2,
             BloomIntensity = 0.12f, FilmGrainIntensity = 0.015f }
     };
 
