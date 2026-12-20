@@ -22,7 +22,7 @@ public sealed class SilenceQualitySettings : MonoBehaviour
         public string Label;
         public float RenderScale;
         public float ShadowDistance;
-        public ShadowResolution ShadowResolution;
+        public UnityEngine.ShadowResolution ShadowResolution;
         public float LodBias;
         public int Msaa;
         public int ShadowCascades;
