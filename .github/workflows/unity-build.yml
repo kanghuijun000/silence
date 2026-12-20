@@ -6,6 +6,9 @@ on:
     branches:
       - rebuild/unity-urp
 
+permissions:
+  contents: read
+
 concurrency:
   group: silence-unity-build
   cancel-in-progress: true
@@ -164,3 +167,29 @@ jobs:
           path: builds
           if-no-files-found: error
           retention-days: 14
+
+      - name: Prepare GitHub Pages artifact
+        if: matrix.targetPlatform == 'WebGL'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: builds/WebGL/SILENCE
+
+  deploy-pages:
+    name: Deploy PC build to GitHub Pages
+    runs-on: ubuntu-22.04
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Deploy WebGL build
+        id: deployment
+        uses: actions/deploy-pages@v4
