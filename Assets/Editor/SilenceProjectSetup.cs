@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -62,8 +63,7 @@ public static class SilenceProjectSetup
             Shader shader = Shader.Find(shaderName);
             if (shader == null)
             {
-                Debug.LogError("SILENCE: Required URP shader is unavailable in the Editor: " + shaderName);
-                continue;
+                throw new BuildFailedException("SILENCE: Required URP shader is unavailable in the Editor: " + shaderName);
             }
 
             if (!included.Contains(shader))
