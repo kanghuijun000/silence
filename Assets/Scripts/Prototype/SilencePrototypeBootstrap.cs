@@ -687,7 +687,7 @@ public static class SilencePrototypeBootstrap
         cameraData.renderPostProcessing = true;
         cameraData.antialiasing = Application.isMobilePlatform
             ? AntialiasingMode.FastApproximateAntialiasing
-            : AntialiasingMode.SubpixelMorphologicalAntialiasing;
+            : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         cameraData.antialiasingQuality = AntialiasingQuality.High;
         cameraObject.AddComponent<AudioListener>();
         player.AddComponent<SilencePrototypePlayerController>();
