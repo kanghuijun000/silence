@@ -16,37 +16,34 @@ public static class SilencePrototypeBootstrap
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CreatePrototype()
     {
-        if (Object.FindFirstObjectByType<SilencePrototypeBootstrapMarker>() != null) return;
+        if (Object.FindFirstObjectByType<SilencePrototypeMainMenu>() != null ||
+            Object.FindFirstObjectByType<SilencePrototypeBootstrapMarker>() != null)
+            return;
 
-        SilencePrototypeGameState.Reset();
-        SilencePrototypeObjectives.Reset();
         ConfigurePlatformRuntime();
+        var menuRoot = new GameObject("SILENCE_MAIN_MENU");
+        menuRoot.AddComponent<SilencePrototypeMainMenu>().Initialize();
+    }
+
+    public static GameObject CreateRuntimeRoot()
+    {
         var root = new GameObject("SILENCE_PROTOTYPE_RUNTIME");
         runtimeAssetOwner = root.AddComponent<SilencePrototypeRuntimeAssetOwner>();
         root.AddComponent<SilencePrototypeBootstrapMarker>();
-        BuildAtrium(root.transform);
-        BuildNavigation(root.transform);
-        BuildHospitalDressing(root.transform);
-        BuildObjectiveObjects(root.transform);
-        ValidateObjectiveConnectivity();
-        GameObject player = BuildPlayer(root.transform);
-        GameObject monster = BuildMonster(root.transform, player.transform);
-        BuildExit(root.transform);
-        BuildRechargeStations(root.transform);
-        BuildLighting(root.transform);
-        SilencePrototypeAudio.Initialize(root.transform);
-        SilencePrototypeAudio.AttachPlayer(player.transform);
-        SilencePrototypeAudio.AttachMonster(monster.transform);
-        var hud = root.AddComponent<SilencePrototypeHUD>();
-        hud.Initialize(player.GetComponent<SilencePrototypePlayerController>(),
-            player.GetComponent<SilencePrototypeSensor>());
-        root.AddComponent<SilencePrototypeNavDiagnostics>();
-        root.AddComponent<SilencePrototypeApplicationLifecycle>();
-        root.AddComponent<SilenceQualitySettings>();
+        return root;
+    }
+
+    public static void CompleteRuntimeNavigation(NavMeshSurface surface)
+    {
+        if (surface == null || surface.navMeshData == null)
+            throw new System.InvalidOperationException("NavMesh 데이터가 생성되지 않았습니다.");
+
+        surface.AddData();
+        ValidateFloorConnectivity();
     }
 
 
-    private static void ConfigurePlatformRuntime()
+    public static void ConfigurePlatformRuntime()
     {
         bool mobile = Application.isMobilePlatform;
         Application.targetFrameRate = mobile ? 60 : 120;
@@ -67,7 +64,7 @@ public static class SilencePrototypeBootstrap
         }
     }
 
-    private static void BuildAtrium(Transform root)
+    public static void BuildAtrium(Transform root)
     {
         var concrete = MakeMaterial(new Color(0.25f, 0.27f, 0.28f), 0.82f);
         var dark = MakeMaterial(new Color(0.075f, 0.085f, 0.09f), 0.92f);
@@ -197,7 +194,7 @@ public static class SilencePrototypeBootstrap
     }
 
 
-    private static void BuildHospitalDressing(Transform root)
+    public static void BuildHospitalDressing(Transform root)
     {
         var wall = MakeMaterial(new Color(0.34f, 0.37f, 0.38f), 0.88f);
         var wallAccent = MakeMaterial(new Color(0.12f, 0.19f, 0.21f), 0.72f);
@@ -533,13 +530,17 @@ public static class SilencePrototypeBootstrap
         return block;
     }
 
-    private static void BuildNavigation(Transform root)
+    public static AsyncOperation BeginRuntimeNavigation(Transform root, out NavMeshSurface surface)
     {
-        var surface = root.gameObject.AddComponent<NavMeshSurface>();
+        surface = root.gameObject.AddComponent<NavMeshSurface>();
         surface.collectObjects = CollectObjects.All;
         surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-        surface.BuildNavMesh();
-        ValidateFloorConnectivity();
+
+        // Build asynchronously so the main menu can remain responsive while
+        // the navigation data is generated on mobile devices.
+        var data = new NavMeshData(surface.agentTypeID);
+        surface.navMeshData = data;
+        return surface.UpdateNavMesh(data);
     }
 
     public static void ValidateRuntimeNavigation()
@@ -584,7 +585,7 @@ public static class SilencePrototypeBootstrap
             Debug.LogWarning("[SILENCE RUNTIME TEST] Expected 5 recharge stations, found " + rechargeCount + ".");
     }
 
-    private static void ValidateObjectiveConnectivity()
+    public static void ValidateObjectiveConnectivity()
     {
         Vector3 startPoint = new Vector3(0f, 4.3f, -8.5f);
         Vector3[] objectivePoints =
@@ -666,7 +667,7 @@ public static class SilencePrototypeBootstrap
         }
     }
 
-    private static GameObject BuildPlayer(Transform root)
+    public static GameObject BuildPlayer(Transform root)
     {
         var player = new GameObject("Player");
         player.transform.SetParent(root);
@@ -696,7 +697,7 @@ public static class SilencePrototypeBootstrap
         return player;
     }
 
-    private static GameObject BuildMonster(Transform root, Transform target)
+    public static GameObject BuildMonster(Transform root, Transform target)
     {
         var monster = new GameObject("Monster - AI Greybox");
         monster.transform.SetParent(root);
@@ -738,7 +739,7 @@ public static class SilencePrototypeBootstrap
         return monster;
     }
 
-    private static void BuildExit(Transform root)
+    public static void BuildExit(Transform root)
     {
         const float floorY = 16.8f;
         var frameMaterial = MakeMaterial(new Color(0.18f, 0.21f, 0.22f), 0.72f);
@@ -772,7 +773,7 @@ public static class SilencePrototypeBootstrap
         exit.SetStatusLight(exitStatusLight.GetComponent<Renderer>());
     }
 
-    private static void BuildObjectiveObjects(Transform root)
+    public static void BuildObjectiveObjects(Transform root)
     {
         var cardMaterial = MakeMaterial(new Color(0.12f, 0.58f, 0.78f), 0.22f);
         var panelMaterial = MakeMaterial(new Color(0.42f, 0.12f, 0.09f), 0.42f);
@@ -809,7 +810,7 @@ public static class SilencePrototypeBootstrap
             new Vector3(0.24f, 0.18f, 0.08f), lightMaterial, powerZone.transform);
     }
 
-    private static void BuildRechargeStations(Transform root)
+    public static void BuildRechargeStations(Transform root)
     {
         var material = MakeMaterial(new Color(0.72f, 0.48f, 0.12f), 0.35f);
         Vector3[][] routes =
@@ -830,7 +831,7 @@ public static class SilencePrototypeBootstrap
         }
     }
 
-    private static void BuildLighting(Transform root)
+    public static void BuildLighting(Transform root)
     {
         var lightObject = new GameObject("Prototype Key Light");
         lightObject.transform.SetParent(root);
