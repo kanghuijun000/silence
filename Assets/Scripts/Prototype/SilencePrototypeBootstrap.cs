@@ -907,8 +907,16 @@ public static class SilencePrototypeBootstrap
 
     private static Material MakeMaterial(Color color, float smoothness)
     {
-        var shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null) shader = Shader.Find("Standard");
+        // URP shaders are explicitly retained by SilenceProjectSetup. Keep a
+        // guarded fallback for unusual player configurations instead of
+        // passing a null shader into Material's constructor.
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null)
+            shader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (shader == null)
+            throw new System.InvalidOperationException(
+                "필수 셰이더를 찾을 수 없습니다. URP/Lit 및 URP/Unlit 셰이더가 빌드에 포함됐는지 확인하세요.");
+
         var material = new Material(shader);
         if (runtimeAssetOwner != null) runtimeAssetOwner.Register(material);
         material.enableInstancing = true;
