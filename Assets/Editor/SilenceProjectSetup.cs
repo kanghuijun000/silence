@@ -1,5 +1,4 @@
 #if UNITY_EDITOR
-using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
@@ -48,30 +47,49 @@ public static class SilenceProjectSetup
 
     private static void ConfigureRuntimeShaders()
     {
-        // Runtime-created materials cannot rely on Shader.Find unless the
-        // shader is retained by the player build. Explicitly include the URP
-        // shaders used by the procedural environment.
+        // Unity 6 exposes the Graphics Settings asset through a serialized
+        // property. Retain runtime-created URP shaders here so player builds
+        // do not strip them.
+        var graphicsSettings = GraphicsSettings.GetGraphicsSettings();
+        if (graphicsSettings == null)
+            throw new BuildFailedException("SILENCE: Graphics Settings asset is unavailable.");
+
+        var serializedSettings = new SerializedObject(graphicsSettings);
+        var includedShaders = serializedSettings.FindProperty("m_AlwaysIncludedShaders");
+        if (includedShaders == null || !includedShaders.isArray)
+            throw new BuildFailedException("SILENCE: Always Included Shaders setting was not found.");
+
         var requiredNames = new[]
         {
             "Universal Render Pipeline/Lit",
             "Universal Render Pipeline/Unlit"
         };
 
-        var included = new List<Shader>(GraphicsSettings.alwaysIncludedShaders);
         foreach (string shaderName in requiredNames)
         {
             Shader shader = Shader.Find(shaderName);
             if (shader == null)
-            {
                 throw new BuildFailedException("SILENCE: Required URP shader is unavailable in the Editor: " + shaderName);
+
+            bool alreadyIncluded = false;
+            for (int i = 0; i < includedShaders.arraySize; i++)
+            {
+                if (includedShaders.GetArrayElementAtIndex(i).objectReferenceValue == shader)
+                {
+                    alreadyIncluded = true;
+                    break;
+                }
             }
 
-            if (!included.Contains(shader))
-                included.Add(shader);
+            if (!alreadyIncluded)
+            {
+                int index = includedShaders.arraySize;
+                includedShaders.InsertArrayElementAtIndex(index);
+                includedShaders.GetArrayElementAtIndex(index).objectReferenceValue = shader;
+            }
         }
 
-        GraphicsSettings.alwaysIncludedShaders = included.ToArray();
-        EditorUtility.SetDirty(GraphicsSettings.GetGraphicsSettings());
+        serializedSettings.ApplyModifiedPropertiesWithoutUndo();
         AssetDatabase.SaveAssets();
     }
 
