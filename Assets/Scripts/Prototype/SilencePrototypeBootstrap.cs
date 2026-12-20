@@ -927,15 +927,15 @@ public static class SilencePrototypeBootstrap
         }
         return material;
     }
-}
-
-public sealed class SilencePrototypeBootstrapMarker : MonoBehaviour { }
 
     public static void ReleaseRuntimeAssetOwner(SilencePrototypeRuntimeAssetOwner owner)
     {
         if (runtimeAssetOwner == owner)
             runtimeAssetOwner = null;
     }
+}
+
+public sealed class SilencePrototypeBootstrapMarker : MonoBehaviour { }
 
 public sealed class SilencePrototypeNavDiagnostics : MonoBehaviour
 {
