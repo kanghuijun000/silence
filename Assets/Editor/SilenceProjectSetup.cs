@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -44,6 +45,36 @@ public static class SilenceProjectSetup
         }
     }
 
+    private static void ConfigureRuntimeShaders()
+    {
+        // Runtime-created materials cannot rely on Shader.Find unless the
+        // shader is retained by the player build. Explicitly include the URP
+        // shaders used by the procedural environment.
+        var requiredNames = new[]
+        {
+            "Universal Render Pipeline/Lit",
+            "Universal Render Pipeline/Unlit"
+        };
+
+        var included = new List<Shader>(GraphicsSettings.alwaysIncludedShaders);
+        foreach (string shaderName in requiredNames)
+        {
+            Shader shader = Shader.Find(shaderName);
+            if (shader == null)
+            {
+                Debug.LogError("SILENCE: Required URP shader is unavailable in the Editor: " + shaderName);
+                continue;
+            }
+
+            if (!included.Contains(shader))
+                included.Add(shader);
+        }
+
+        GraphicsSettings.alwaysIncludedShaders = included.ToArray();
+        EditorUtility.SetDirty(GraphicsSettings.GetGraphicsSettings());
+        AssetDatabase.SaveAssets();
+    }
+
     private static void ConfigureProject()
     {
         if (EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode)
@@ -84,6 +115,7 @@ public static class SilenceProjectSetup
         }
 
         ConfigureLegacyInputHandling();
+        ConfigureRuntimeShaders();
 
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
