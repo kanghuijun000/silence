@@ -97,50 +97,61 @@ public static class SilenceProjectSetup
 
     private static void ConfigureRuntimeShaders()
     {
-        // Unity 6 exposes the Graphics Settings asset through a serialized
-        // property. Retain runtime-created URP shaders here so player builds
-        // do not strip them.
-        var graphicsSettings = GraphicsSettings.GetGraphicsSettings();
-        if (graphicsSettings == null)
-            throw new BuildFailedException("SILENCE: Graphics Settings asset is unavailable.");
+        // Shader.Find alone is not enough to retain dynamically created URP
+        // materials in a player. Keep concrete Resources material assets instead
+        // of adding URP/Lit to Always Included Shaders, which forces Unity to
+        // compile a very large number of unnecessary shader variants.
+        Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+        Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
+        if (lit == null || unlit == null)
+            throw new BuildFailedException("SILENCE: Required URP/Lit or URP/Unlit shader is unavailable in the Editor.");
 
-        var serializedSettings = new SerializedObject(graphicsSettings);
-        var includedShaders = serializedSettings.FindProperty("m_AlwaysIncludedShaders");
-        if (includedShaders == null || !includedShaders.isArray)
-            throw new BuildFailedException("SILENCE: Always Included Shaders setting was not found.");
+        EnsureFolder("Assets/Resources");
+        EnsureFolder("Assets/Resources/Silence");
 
-        var requiredNames = new[]
-        {
-            "Universal Render Pipeline/Lit",
-            "Universal Render Pipeline/Unlit"
-        };
-
-        foreach (string shaderName in requiredNames)
-        {
-            Shader shader = Shader.Find(shaderName);
-            if (shader == null)
-                throw new BuildFailedException("SILENCE: Required URP shader is unavailable in the Editor: " + shaderName);
-
-            bool alreadyIncluded = false;
-            for (int i = 0; i < includedShaders.arraySize; i++)
-            {
-                if (includedShaders.GetArrayElementAtIndex(i).objectReferenceValue == shader)
-                {
-                    alreadyIncluded = true;
-                    break;
-                }
-            }
-
-            if (!alreadyIncluded)
-            {
-                int index = includedShaders.arraySize;
-                includedShaders.InsertArrayElementAtIndex(index);
-                includedShaders.GetArrayElementAtIndex(index).objectReferenceValue = shader;
-            }
-        }
-
-        serializedSettings.ApplyModifiedPropertiesWithoutUndo();
+        EnsureRuntimeMaterial("Assets/Resources/Silence/RuntimeLitTemplate.mat", lit, false);
+        EnsureRuntimeMaterial("Assets/Resources/Silence/RuntimeLitEmissionTemplate.mat", lit, true);
+        EnsureRuntimeMaterial("Assets/Resources/Silence/RuntimeUnlitTemplate.mat", unlit, false);
+        EnsureRuntimeMaterial("Assets/Resources/Silence/RuntimeUnlitEmissionTemplate.mat", unlit, true);
         AssetDatabase.SaveAssets();
+    }
+
+    private static void EnsureFolder(string folderPath)
+    {
+        if (AssetDatabase.IsValidFolder(folderPath))
+            return;
+
+        string parent = System.IO.Path.GetDirectoryName(folderPath).Replace('\\\\', '/');
+        string name = System.IO.Path.GetFileName(folderPath);
+        if (!AssetDatabase.IsValidFolder(parent))
+            EnsureFolder(parent);
+        AssetDatabase.CreateFolder(parent, name);
+    }
+
+    private static void EnsureRuntimeMaterial(string assetPath, Shader shader, bool emission)
+    {
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+        if (material == null)
+        {
+            if (System.IO.File.Exists(assetPath))
+                throw new BuildFailedException("SILENCE: Runtime material path exists but cannot be loaded: " + assetPath);
+            material = new Material(shader);
+            material.enableInstancing = true;
+            if (emission)
+                material.EnableKeyword("_EMISSION");
+            AssetDatabase.CreateAsset(material, assetPath);
+        }
+        else
+        {
+            if (material.shader != shader)
+                material.shader = shader;
+            material.enableInstancing = true;
+            if (emission)
+                material.EnableKeyword("_EMISSION");
+            else
+                material.DisableKeyword("_EMISSION");
+            EditorUtility.SetDirty(material);
+        }
     }
 
     private static void ConfigureProject()
