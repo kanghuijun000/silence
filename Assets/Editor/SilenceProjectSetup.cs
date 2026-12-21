@@ -30,6 +30,7 @@ public static class SilenceProjectSetup
             throw new BuildFailedException("SILENCE: Project setup cannot run while the Editor is compiling or entering Play Mode.");
 
         ConfigureProject();
+        ValidateKoreanUIFont();
 
         if (!(GraphicsSettings.defaultRenderPipeline is UniversalRenderPipelineAsset))
             throw new BuildFailedException("SILENCE: A valid URP asset was not assigned to Graphics Settings.");
@@ -73,6 +74,23 @@ public static class SilenceProjectSetup
             throw new BuildFailedException("SILENCE: Strict landscape-only orientation settings were not applied.");
     }
 
+
+    private static void ValidateKoreanUIFont()
+    {
+        const string fontPath = "Assets/Resources/Silence/Fonts/NanumGothic.ttf";
+        Font font = AssetDatabase.LoadAssetAtPath<Font>(fontPath);
+        if (font == null)
+            throw new BuildFailedException("SILENCE: Korean UI font is missing or failed to import: " + fontPath);
+
+        const string requiredCharacters = "한글감지기탈출SILENCE";
+        font.RequestCharactersInTexture(requiredCharacters, 32, FontStyle.Normal);
+        foreach (char character in requiredCharacters)
+        {
+            if (!font.HasCharacter(character))
+                throw new BuildFailedException("SILENCE: Korean UI font is missing required glyph U+" +
+                    ((int)character).ToString("X4") + ".");
+        }
+    }
 
     private static void ConfigureLegacyInputHandling()
     {
