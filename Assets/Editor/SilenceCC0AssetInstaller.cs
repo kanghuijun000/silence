@@ -52,7 +52,11 @@ public static class SilenceCC0AssetInstaller
 
     static SilenceCC0AssetInstaller()
     {
-        EditorApplication.delayCall += AutoInstallOnce;
+        // CI downloads and validates CC0 assets before starting Unity. Avoid
+        // asynchronous downloads and AssetDatabase.Refresh during batch-mode
+        // domain reload, which can invalidate the build's source asset database.
+        if (!Application.isBatchMode)
+            EditorApplication.delayCall += AutoInstallOnce;
     }
 
     [MenuItem("SILENCE/Assets/Download CC0 Environment Models")]
