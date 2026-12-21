@@ -121,7 +121,7 @@ public static class SilenceProjectSetup
         if (AssetDatabase.IsValidFolder(folderPath))
             return;
 
-        string parent = System.IO.Path.GetDirectoryName(folderPath).Replace('\\\\', '/');
+        string parent = System.IO.Path.GetDirectoryName(folderPath).Replace('\\', '/');
         string name = System.IO.Path.GetFileName(folderPath);
         if (!AssetDatabase.IsValidFolder(parent))
             EnsureFolder(parent);
