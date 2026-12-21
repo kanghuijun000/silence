@@ -69,6 +69,12 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             ? playerController.GetComponent<SilencePrototypeInteraction>()
             : null;
         if (!built) BuildUI();
+
+        // The title menu owns the only start confirmation. The HUD's legacy
+        // start panel must never become a second gate after world creation.
+        SilencePrototypeGameState.StartGame();
+        if (startPanel != null)
+            startPanel.gameObject.SetActive(false);
     }
 
     private void BuildUI()
@@ -335,7 +341,10 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape) && SilencePrototypeGameState.HasStarted && !SilencePrototypeGameState.IsOver)
             SilencePrototypeGameState.TogglePause();
 
-        startPanel.gameObject.SetActive(!SilencePrototypeGameState.HasStarted && !SilencePrototypeGameState.IsOver);
+        // Gameplay is entered by the title menu after the runtime world is
+        // fully constructed. Keep the obsolete in-HUD start overlay disabled.
+        if (startPanel.gameObject.activeSelf)
+            startPanel.gameObject.SetActive(false);
         pausePanel.gameObject.SetActive(SilencePrototypeGameState.IsPaused);
         actionPanel.gameObject.SetActive(Application.isMobilePlatform || sensor.IsCharging);
         pauseButton.gameObject.SetActive(Application.isMobilePlatform &&
