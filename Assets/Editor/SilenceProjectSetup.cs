@@ -140,7 +140,19 @@ public static class SilenceProjectSetup
                 return;
             }
 
-            AssetDatabase.CreateAsset(renderer, RendererPath);
+            // URP may already have created the built-in renderer as a project asset
+            // (for example Assets/UniversalRenderer.asset) during package import.
+            // Reuse persistent renderer assets instead of trying to create the same
+            // Unity object at a second path, which aborts project configuration.
+            string rendererAssetPath = AssetDatabase.GetAssetPath(renderer);
+            if (string.IsNullOrEmpty(rendererAssetPath))
+            {
+                AssetDatabase.CreateAsset(renderer, RendererPath);
+            }
+            else
+            {
+                Debug.Log("SILENCE: Reusing existing URP renderer asset: " + rendererAssetPath);
+            }
             var serializedPipeline = new SerializedObject(pipeline);
             var rendererList = serializedPipeline.FindProperty("m_RendererDataList");
             if (rendererList == null)
