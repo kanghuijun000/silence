@@ -1,3 +1,4 @@
+using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -90,5 +91,16 @@ public sealed class SilenceAssetValidator : IPreprocessBuildWithReport
         // reliable ordering guarantee in headless CI.
         SilenceProjectSetup.ConfigureProjectForBuild();
         ValidateFromMenu();
+
+        // Unity may log an exception from a build callback and still continue
+        // producing a player. The workflow checks this target-specific marker
+        // after Unity exits, so a failed preflight can never be mistaken for a
+        // successful build.
+        string target = report.summary.platform.ToString();
+        string markerDirectory = "Library";
+        Directory.CreateDirectory(markerDirectory);
+        string markerPath = Path.Combine(markerDirectory, "SILENCE_BUILD_VALIDATION_" + target + ".ok");
+        File.WriteAllText(markerPath,
+            "target=" + target + "\nunity=" + Application.unityVersion + "\nstartupScene=validated\n");
     }
 }
