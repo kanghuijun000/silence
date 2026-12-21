@@ -243,10 +243,7 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
         rect.sizeDelta = sizeDelta;
 
         var text = go.GetComponent<Text>();
-        Font font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        if (font == null)
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        text.font = font;
+        text.font = SilencePrototypeFont.Load();
         text.text = value;
         text.fontSize = size;
         text.fontStyle = style;
