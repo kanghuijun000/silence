@@ -17,6 +17,31 @@ public static class SilenceProjectSetup
         EditorApplication.delayCall += ConfigureProject;
     }
 
+    // Build callbacks run before Unity starts producing a player. Do not rely
+    // on InitializeOnLoad's delayed editor callback in batch-mode CI.
+    public static void ConfigureProjectForBuild()
+    {
+        if (EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode)
+            throw new BuildFailedException("SILENCE: Project setup cannot run while the Editor is compiling or entering Play Mode.");
+
+        ConfigureProject();
+
+        if (GraphicsSettings.defaultRenderPipeline == null)
+            throw new BuildFailedException("SILENCE: URP was not configured before the player build.");
+        if (PlayerSettings.companyName != "Silence Project" || PlayerSettings.productName != "SILENCE")
+            throw new BuildFailedException("SILENCE: Player identity settings were not applied before the player build.");
+        if (PlayerSettings.WebGL.template != "PROJECT:SilencePWA")
+            throw new BuildFailedException("SILENCE: The custom SilencePWA WebGL template was not selected.");
+        if (!PlayerSettings.WebGL.decompressionFallback)
+            throw new BuildFailedException("SILENCE: WebGL decompression fallback must be enabled for static hosting.");
+        if (PlayerSettings.defaultInterfaceOrientation != UIOrientation.LandscapeLeft ||
+            PlayerSettings.allowedAutorotateToPortrait ||
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown ||
+            PlayerSettings.allowedAutorotateToLandscapeLeft ||
+            PlayerSettings.allowedAutorotateToLandscapeRight)
+            throw new BuildFailedException("SILENCE: Strict landscape-only orientation settings were not applied.");
+    }
+
 
     private static void ConfigureLegacyInputHandling()
     {
