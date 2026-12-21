@@ -907,35 +907,45 @@ public static class SilencePrototypeBootstrap
         return block;
     }
 
-    private static Material MakeMaterial(Color color, float smoothness)
+    private static Material MakeMaterial(Color color, float smoothness, bool emission = false)
     {
-        // URP shaders are explicitly retained by SilenceProjectSetup. Keep a
-        // guarded fallback for unusual player configurations instead of
-        // passing a null shader into Material's constructor.
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        string templatePath = emission
+            ? "Silence/RuntimeLitEmissionTemplate"
+            : "Silence/RuntimeLitTemplate";
+        Material template = Resources.Load<Material>(templatePath);
+        if (template == null)
+        {
+            templatePath = emission
+                ? "Silence/RuntimeUnlitEmissionTemplate"
+                : "Silence/RuntimeUnlitTemplate";
+            template = Resources.Load<Material>(templatePath);
+        }
+
+        Shader shader = template != null
+            ? template.shader
+            : Shader.Find("Universal Render Pipeline/Lit");
         if (shader == null)
             shader = Shader.Find("Universal Render Pipeline/Unlit");
         if (shader == null)
             throw new System.InvalidOperationException(
                 "필수 셰이더를 찾을 수 없습니다. URP/Lit 및 URP/Unlit 셰이더가 빌드에 포함됐는지 확인하세요.");
 
-        var material = new Material(shader);
+        var material = template != null ? new Material(template) : new Material(shader);
         if (runtimeAssetOwner != null) runtimeAssetOwner.Register(material);
         material.enableInstancing = true;
         material.color = color;
         if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 1f - smoothness);
+        if (emission) material.EnableKeyword("_EMISSION");
+        else material.DisableKeyword("_EMISSION");
         return material;
     }
 
     private static Material MakeEmissiveMaterial(Color baseColor, Color emissionColor,
         float emissionIntensity, float smoothness)
     {
-        var material = MakeMaterial(baseColor, smoothness);
+        var material = MakeMaterial(baseColor, smoothness, true);
         if (material.HasProperty("_EmissionColor"))
-        {
-            material.EnableKeyword("_EMISSION");
             material.SetColor("_EmissionColor", emissionColor * emissionIntensity);
-        }
         return material;
     }
 
