@@ -10,10 +10,16 @@ download_asset() {
   local destination="$3"
   mkdir -p "$(dirname "$destination")"
 
-  if [ -s "$destination" ] && [ "$(wc -c < "$destination")" -ge 100000 ]; then
-    echo "[SILENCE] Reusing $name"
+  # A cache hit is reusable only when both the minimum size and GLB
+  # magic header are valid. Size-only checks can preserve truncated or
+  # non-GLB files indefinitely across CI runs.
+  if [ -s "$destination" ] &&
+     [ "$(wc -c < "$destination")" -ge 100000 ] &&
+     [ "$(head -c 4 "$destination")" = "glTF" ]; then
+    echo "[SILENCE] Reusing verified $name"
     return
   fi
+  rm -f "$destination"
 
   echo "[SILENCE] Downloading $name"
   if curl --fail --location --silent --show-error \
