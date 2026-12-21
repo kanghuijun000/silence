@@ -118,7 +118,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
 
         CreateText(panel, "SILENCE", 27, FontStyle.Bold, TextAnchor.MiddleLeft,
             new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -12f),
-            new Vector2(-36f, 38f), new Color(0.88f, 0.93f, 0.92f, 1f));
+            new Vector2(-36f, 38f), new Color(0.88f, 0.93f, 0.92f, 1f)).text = "SILENCE";
 
         floorText = CreateText(panel, "1F", 24, FontStyle.Bold, TextAnchor.MiddleLeft,
             new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(18f, -8f),
@@ -149,7 +149,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
 
         CreateText(mapPanel, "RADAR", 15, FontStyle.Bold, TextAnchor.UpperCenter,
             new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -8f),
-            new Vector2(-20f, 25f), new Color(0.58f, 0.72f, 0.73f, 1f));
+            new Vector2(-20f, 25f), new Color(0.58f, 0.72f, 0.73f, 1f)).text = "레이더";
 
         playerDot = CreateDot(mapPanel, "Player Dot", new Color(0.22f, 0.94f, 0.64f, 1f), 11f);
         monsterDot = CreateDot(mapPanel, "Monster Dot", new Color(1f, 0.18f, 0.14f, 1f), 12f);
@@ -450,10 +450,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         rect.sizeDelta = sizeDelta;
 
         var text = go.GetComponent<Text>();
-        Font builtInFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        if (builtInFont == null)
-            builtInFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        text.font = builtInFont;
+        text.font = SilencePrototypeFont.Load();
         text.fontSize = size;
         text.fontStyle = style;
         text.alignment = alignment;
@@ -514,6 +511,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         labelText = CreateText(rect, name + " Label", 20, FontStyle.Bold, TextAnchor.MiddleCenter,
             Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-18f, -8f),
             new Color(0.92f, 0.96f, 0.94f, 1f));
+        labelText.text = label;
         return button;
     }
 
