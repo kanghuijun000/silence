@@ -1,5 +1,5 @@
-const CACHE_NAME = "silence-webgl-shell-v2";
-const SHELL = ["./", "./manifest.webmanifest", "./icon.svg"];
+const CACHE_NAME = "silence-webgl-shell-v3";
+const SHELL = ["./", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 const SHELL_URL = new URL("./", self.registration.scope).href;
 
 self.addEventListener("install", event => {
@@ -25,7 +25,9 @@ self.addEventListener("fetch", event => {
   // Unity WebGL data, framework and wasm files can be very large. Keep them
   // network-only so Cache Storage quota failures cannot interrupt game loading.
   const isShellAsset = url.pathname.endsWith("/manifest.webmanifest") ||
-    url.pathname.endsWith("/icon.svg");
+    url.pathname.endsWith("/icon.svg") ||
+    url.pathname.endsWith("/icon-192.png") ||
+    url.pathname.endsWith("/icon-512.png");
 
   if (request.mode === "navigate") {
     event.respondWith(
