@@ -85,6 +85,10 @@ public sealed class SilenceAssetValidator : IPreprocessBuildWithReport
 
     public void OnPreprocessBuild(BuildReport report)
     {
+        // Apply and verify project/player settings synchronously before either
+        // Android or WebGL is built. InitializeOnLoad's delayCall is not a
+        // reliable ordering guarantee in headless CI.
+        SilenceProjectSetup.ConfigureProjectForBuild();
         ValidateFromMenu();
     }
 }
