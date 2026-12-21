@@ -26,8 +26,34 @@ public static class SilenceProjectSetup
 
         ConfigureProject();
 
-        if (GraphicsSettings.defaultRenderPipeline == null)
-            throw new BuildFailedException("SILENCE: URP was not configured before the player build.");
+        if (!(GraphicsSettings.defaultRenderPipeline is UniversalRenderPipelineAsset))
+            throw new BuildFailedException("SILENCE: A valid URP asset was not assigned to Graphics Settings.");
+        if (QualitySettings.renderPipeline != GraphicsSettings.defaultRenderPipeline)
+            throw new BuildFailedException("SILENCE: Quality Settings and Graphics Settings use different render pipelines.");
+
+        const string scenePath = "Assets/Scenes/SilencePrototype.unity";
+        if (!System.IO.File.Exists(scenePath))
+            throw new BuildFailedException("SILENCE: The startup scene file is missing: " + scenePath);
+        bool sceneEnabled = false;
+        foreach (EditorBuildSettingsScene scene in EditorBuildSettings.scenes)
+        {
+            if (scene.enabled && scene.path == scenePath)
+            {
+                sceneEnabled = true;
+                break;
+            }
+        }
+        if (!sceneEnabled)
+            throw new BuildFailedException("SILENCE: The startup scene is not enabled in Build Settings.");
+
+        if (PlayerSettings.GetScriptingBackend(BuildTargetGroup.Android) != ScriptingImplementation.IL2CPP)
+            throw new BuildFailedException("SILENCE: Android must use IL2CPP.");
+        if ((PlayerSettings.Android.targetArchitectures & AndroidArchitecture.ARM64) == 0)
+            throw new BuildFailedException("SILENCE: Android ARM64 architecture is not enabled.");
+        if ((PlayerSettings.Android.targetArchitectures & AndroidArchitecture.ARMv7) == 0)
+            throw new BuildFailedException("SILENCE: Android ARMv7 architecture is not enabled.");
+        if (PlayerSettings.WebGL.compressionFormat != WebGLCompressionFormat.Gzip)
+            throw new BuildFailedException("SILENCE: WebGL compression must be Gzip.");
         if (PlayerSettings.companyName != "Silence Project" || PlayerSettings.productName != "SILENCE")
             throw new BuildFailedException("SILENCE: Player identity settings were not applied before the player build.");
         if (PlayerSettings.WebGL.template != "PROJECT:SilencePWA")
@@ -49,18 +75,12 @@ public static class SilenceProjectSetup
         // multi-touch. Keep the legacy Input Manager backend enabled explicitly.
         var settings = Resources.FindObjectsOfTypeAll<PlayerSettings>();
         if (settings == null || settings.Length == 0)
-        {
-            Debug.LogWarning("SILENCE: PlayerSettings object was not available for input configuration.");
-            return;
-        }
+            throw new BuildFailedException("SILENCE: PlayerSettings object was not available for input configuration.");
 
         var serializedSettings = new SerializedObject(settings[0]);
         var activeInputHandler = serializedSettings.FindProperty("activeInputHandler");
         if (activeInputHandler == null)
-        {
-            Debug.LogWarning("SILENCE: Active Input Handling setting was not found.");
-            return;
-        }
+            throw new BuildFailedException("SILENCE: Active Input Handling setting was not found.");
 
         if (activeInputHandler.intValue != 0)
         {
@@ -135,10 +155,7 @@ public static class SilenceProjectSetup
             pipeline = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
             var renderer = pipeline.LoadBuiltinRendererData();
             if (renderer == null)
-            {
-                Debug.LogError("SILENCE: URP default renderer could not be initialized.");
-                return;
-            }
+                throw new BuildFailedException("SILENCE: URP default renderer could not be initialized.");
 
             // URP may already have created the built-in renderer as a project asset
             // (for example Assets/UniversalRenderer.asset) during package import.
@@ -147,7 +164,18 @@ public static class SilenceProjectSetup
             string rendererAssetPath = AssetDatabase.GetAssetPath(renderer);
             if (string.IsNullOrEmpty(rendererAssetPath))
             {
-                AssetDatabase.CreateAsset(renderer, RendererPath);
+                var existingRenderer = AssetDatabase.LoadAssetAtPath<ScriptableRendererData>(RendererPath);
+                if (existingRenderer != null)
+                {
+                    Object.DestroyImmediate(renderer);
+                    renderer = existingRenderer;
+                }
+                else
+                {
+                    if (System.IO.File.Exists(RendererPath))
+                        throw new BuildFailedException("SILENCE: Renderer asset path exists but cannot be loaded: " + RendererPath);
+                    AssetDatabase.CreateAsset(renderer, RendererPath);
+                }
             }
             else
             {
@@ -157,14 +185,15 @@ public static class SilenceProjectSetup
             var rendererList = serializedPipeline.FindProperty("m_RendererDataList");
             if (rendererList == null)
             {
-                Debug.LogError("SILENCE: URP renderer list property was not found.");
                 Object.DestroyImmediate(pipeline);
-                return;
+                throw new BuildFailedException("SILENCE: URP renderer list property was not found.");
             }
 
             rendererList.arraySize = 1;
             rendererList.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
             serializedPipeline.ApplyModifiedPropertiesWithoutUndo();
+            if (System.IO.File.Exists(PipelinePath))
+                throw new BuildFailedException("SILENCE: A pipeline asset file exists but Unity could not load it: " + PipelinePath);
             AssetDatabase.CreateAsset(pipeline, PipelinePath);
             AssetDatabase.SaveAssets();
         }
