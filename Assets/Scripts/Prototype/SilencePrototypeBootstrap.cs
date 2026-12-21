@@ -52,11 +52,13 @@ public static class SilencePrototypeBootstrap
         if (mobile)
         {
             // First-person controls and the HUD are designed for landscape play.
-            Screen.autorotateToLandscapeLeft = true;
-            Screen.autorotateToLandscapeRight = true;
+            // SILENCE is locked to landscape-left. Do not re-enable runtime
+            // autorotation after the Player Settings build-time lock.
+            Screen.autorotateToLandscapeLeft = false;
+            Screen.autorotateToLandscapeRight = false;
             Screen.autorotateToPortrait = false;
             Screen.autorotateToPortraitUpsideDown = false;
-            Screen.orientation = ScreenOrientation.AutoRotation;
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
 
             // Avoid expensive full-resolution rendering on high-density phones.
             float scale = Mathf.Clamp(Screen.dpi > 0f ? 220f / Screen.dpi : 1f, 0.72f, 1f);
