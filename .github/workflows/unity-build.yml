@@ -160,6 +160,32 @@ jobs:
           buildsPath: builds
           allowDirtyBuild: true
 
+      - name: Validate PC PWA output
+        if: matrix.targetPlatform == 'WebGL'
+        run: |
+          set -euo pipefail
+          root="builds/WebGL/SILENCE"
+          for file in index.html manifest.webmanifest service-worker.js icon.svg Build/SILENCE.loader.js Build/SILENCE.framework.js.gz Build/SILENCE.wasm.gz Build/SILENCE.data.gz; do
+            test -s "$root/$file" || { echo "::error::Missing WebGL/PWA output: $file"; exit 1; }
+          done
+          grep -q 'rel="manifest"' "$root/index.html" || { echo "::error::PWA manifest is not linked from index.html"; exit 1; }
+          grep -q 'serviceWorker.register' "$root/index.html" || { echo "::error::Service worker is not registered by index.html"; exit 1; }
+          if grep -q '{{{' "$root/index.html"; then
+            echo "::error::Unresolved Unity WebGL template placeholders remain in index.html"
+            exit 1
+          fi
+          python3 - "$root" <<'PY'
+          import gzip, json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          manifest = json.loads((root / "manifest.webmanifest").read_text(encoding="utf-8"))
+          assert manifest.get("name") == "SILENCE", "Unexpected PWA manifest name"
+          assert manifest.get("orientation") == "landscape", "PWA orientation must be landscape"
+          for name in ("SILENCE.framework.js.gz", "SILENCE.wasm.gz", "SILENCE.data.gz"):
+              with gzip.open(root / "Build" / name, "rb") as stream:
+                  assert stream.read(1), f"{name} is empty or corrupt"
+          print("PWA template, manifest, service worker, Unity payload and gzip integrity validated.")
+          PY
+
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
