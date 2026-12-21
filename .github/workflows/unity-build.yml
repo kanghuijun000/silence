@@ -187,8 +187,8 @@ jobs:
     steps:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
+        # Do not attempt to change repository-level Pages settings from GITHUB_TOKEN.
+        # The Pages source must be set to GitHub Actions in repository Settings.
 
       - name: Deploy WebGL build
         id: deployment
