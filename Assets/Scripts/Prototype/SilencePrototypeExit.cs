@@ -19,6 +19,12 @@ public static class SilencePrototypeGameState
         SetCursor(false);
     }
 
+    public static void RequestCursorLockFromUserGesture()
+    {
+        // Must be called synchronously from the WebGL Start button click.
+        SetCursor(true);
+    }
+
     public static void StartGame()
     {
         if (IsOver) return;
