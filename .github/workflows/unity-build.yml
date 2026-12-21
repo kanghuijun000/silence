@@ -31,6 +31,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Download licensed Korean UI font
+        shell: bash
+        run: |
+          set -euo pipefail
+          font_dir="Assets/Resources/Silence/Fonts"
+          mkdir -p "$font_dir"
+          font_url="https://raw.githubusercontent.com/gshn/fonts/87f8e2dbcdbd6cd3a04605493a37ed8f9c1d40e9/NanumGothic/NanumGothicL.ttf"
+          license_url="https://raw.githubusercontent.com/gshn/fonts/87f8e2dbcdbd6cd3a04605493a37ed8f9c1d40e9/NanumGothic/LICENSE"
+          curl --fail --location --retry 3 --retry-all-errors "$font_url" --output "$font_dir/NanumGothic.ttf"
+          curl --fail --location --retry 3 --retry-all-errors "$license_url" --output "$font_dir/LICENSE.txt"
+          test "$(stat -c '%s' "$font_dir/NanumGothic.ttf")" -eq 1439360
+          file "$font_dir/NanumGothic.ttf" | grep -qi 'TrueType'
+          grep -q 'SIL OPEN FONT LICENSE' "$font_dir/LICENSE.txt"
+          echo "Licensed Korean font downloaded and validated."
+
       - name: Validate Unity Personal credentials
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
