@@ -217,7 +217,11 @@ jobs:
         run: |
           set -euo pipefail
           root="builds/WebGL/SILENCE"
-          for file in index.html manifest.webmanifest service-worker.js icon.svg Build/SILENCE.loader.js Build/SILENCE.framework.js.gz Build/SILENCE.wasm.gz Build/SILENCE.data.gz; do
+          for icon in icon-192.png icon-512.png; do
+            test -s "$icon" || { echo "::error::Missing source PWA icon: $icon"; exit 1; }
+            cp "$icon" "$root/$icon"
+          done
+          for file in index.html manifest.webmanifest service-worker.js icon.svg icon-192.png icon-512.png Build/SILENCE.loader.js Build/SILENCE.framework.js.gz Build/SILENCE.wasm.gz Build/SILENCE.data.gz; do
             test -s "$root/$file" || { echo "::error::Missing WebGL/PWA output: $file"; exit 1; }
           done
           grep -q 'rel="manifest"' "$root/index.html" || { echo "::error::PWA manifest is not linked from index.html"; exit 1; }
@@ -312,7 +316,7 @@ jobs:
             }
             cp -a "legacy-site/$file" "_site/$file"
           done
-          for file in index.html manifest.webmanifest service-worker.js icon.svg Build/SILENCE.loader.js Build/SILENCE.framework.js.gz Build/SILENCE.wasm.gz Build/SILENCE.data.gz; do
+          for file in index.html manifest.webmanifest service-worker.js icon.svg icon-192.png icon-512.png Build/SILENCE.loader.js Build/SILENCE.framework.js.gz Build/SILENCE.wasm.gz Build/SILENCE.data.gz; do
             test -s "webgl-artifact/$file" || {
               echo "::error::Validated Unity artifact is missing: $file"
               exit 1
