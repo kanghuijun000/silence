@@ -221,7 +221,7 @@ jobs:
             test -s "$icon" || { echo "::error::Missing source PWA icon: $icon"; exit 1; }
             sudo install -m 644 "$icon" "$root/$icon"
           done
-          for file in index.html manifest.webmanifest service-worker.js icon.svg icon-192.png icon-512.png Build/SILENCE.loader.js Build/SILENCE.framework.js.gz Build/SILENCE.wasm.gz Build/SILENCE.data.gz; do
+          for file in index.html manifest.webmanifest service-worker.js icon.svg icon-192.png icon-512.png Build/SILENCE.loader.js Build/SILENCE.framework.js.unityweb Build/SILENCE.wasm.unityweb Build/SILENCE.data.unityweb; do
             test -s "$root/$file" || { echo "::error::Missing WebGL/PWA output: $file"; exit 1; }
           done
           grep -q 'rel="manifest"' "$root/index.html" || { echo "::error::PWA manifest is not linked from index.html"; exit 1; }
@@ -249,7 +249,7 @@ jobs:
               icon_path = root / icon["src"]
               assert icon_path.is_file() and icon_path.stat().st_size > 0, f"Missing PWA icon: {icon_path}"
           ET.parse(root / "icon.svg")
-          for name in ("SILENCE.framework.js.gz", "SILENCE.wasm.gz", "SILENCE.data.gz"):
+          for name in ("SILENCE.framework.js.unityweb", "SILENCE.wasm.unityweb", "SILENCE.data.unityweb"):
               path = root / "Build" / name
               with gzip.open(path, "rb") as stream:
                   while stream.read(1024 * 1024):
@@ -316,7 +316,7 @@ jobs:
             }
             cp -a "legacy-site/$file" "_site/$file"
           done
-          for file in index.html manifest.webmanifest service-worker.js icon.svg icon-192.png icon-512.png Build/SILENCE.loader.js Build/SILENCE.framework.js.gz Build/SILENCE.wasm.gz Build/SILENCE.data.gz; do
+          for file in index.html manifest.webmanifest service-worker.js icon.svg icon-192.png icon-512.png Build/SILENCE.loader.js Build/SILENCE.framework.js.unityweb Build/SILENCE.wasm.unityweb Build/SILENCE.data.unityweb; do
             test -s "webgl-artifact/$file" || {
               echo "::error::Validated Unity artifact is missing: $file"
               exit 1
