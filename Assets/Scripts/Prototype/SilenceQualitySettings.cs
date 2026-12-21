@@ -144,10 +144,7 @@ public sealed class SilenceQualitySettings : MonoBehaviour
         rect.sizeDelta = size;
         var text = go.GetComponent<Text>();
         text.text = value;
-        Font builtInFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        if (builtInFont == null)
-            builtInFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        text.font = builtInFont;
+        text.font = SilencePrototypeFont.Load();
         text.fontSize = fontSize;
         text.fontStyle = FontStyle.Bold;
         text.alignment = TextAnchor.MiddleCenter;
