@@ -42,9 +42,11 @@ jobs:
           curl --fail --location --retry 3 --retry-all-errors "$font_url" --output "$font_dir/NanumGothic.ttf"
           curl --fail --location --retry 3 --retry-all-errors "$license_url" --output "$font_dir/LICENSE.txt"
           test "$(stat -c '%s' "$font_dir/NanumGothic.ttf")" -eq 1439360
+          test "$(git hash-object "$font_dir/NanumGothic.ttf")" = "72a4abda09067b9c4a37c593add8c5c400896543"
+          test "$(git hash-object "$font_dir/LICENSE.txt")" = "22c1361e5093a57ec5baf89e88dd9ad67d8fa836"
           file "$font_dir/NanumGothic.ttf" | grep -qi 'TrueType'
           grep -q 'SIL OPEN FONT LICENSE' "$font_dir/LICENSE.txt"
-          echo "Licensed Korean font downloaded and validated."
+          echo "Pinned Nanum Gothic font and its exact OFL license validated."
 
       - name: Validate Unity Personal credentials
         env:
