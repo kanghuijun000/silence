@@ -14,7 +14,12 @@ public static class SilenceProjectSetup
 
     static SilenceProjectSetup()
     {
-        EditorApplication.delayCall += ConfigureProject;
+        // In batch-mode CI, do not mutate assets during domain reload. GameCI
+        // can observe SourceAssetDB timestamp mismatches when InitializeOnLoad
+        // callbacks create or save assets before the actual build starts.
+        // The build preprocessor calls ConfigureProjectForBuild synchronously.
+        if (!Application.isBatchMode)
+            EditorApplication.delayCall += ConfigureProject;
     }
 
     // Build callbacks run before Unity starts producing a player. Do not rely
