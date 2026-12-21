@@ -80,6 +80,11 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
         startButton.interactable = false;
         retryButton.gameObject.SetActive(false);
         statusText.text = "게임 환경을 준비하고 있습니다...";
+
+        // WebGL browsers require pointer-lock requests to originate directly
+        // from a user gesture. Do this in the actual Start button callback,
+        // not after the asynchronous world-build coroutine has yielded.
+        SilencePrototypeGameState.RequestCursorLockFromUserGesture();
         StartCoroutine(BuildGameRoutine());
     }
 
@@ -188,8 +193,12 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
             root.AddComponent<SilencePrototypeApplicationLifecycle>();
             root.AddComponent<SilenceQualitySettings>();
 
-            // The title-screen Start button is the only start confirmation.
-            // Hide the legacy in-game start panel by entering gameplay now.
+            // The title screen is a separate overlay (sorting order 100).
+            // Explicitly disable it before starting gameplay so it cannot
+            // cover or intercept the HUD if destruction is deferred.
+            if (canvas != null)
+                canvas.gameObject.SetActive(false);
+
             SilencePrototypeGameState.StartGame();
             Destroy(gameObject);
         }
