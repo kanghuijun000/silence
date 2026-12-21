@@ -147,6 +147,11 @@ jobs:
       - name: Download CC0 environment models
         run: bash Tools/download-cc0-assets.sh
 
+      - name: Reset Unity preflight marker
+        run: |
+          mkdir -p Library
+          rm -f Library/SILENCE_BUILD_VALIDATION_*.ok
+
       - name: Build with Unity
         uses: game-ci/unity-builder@v4
         env:
@@ -160,8 +165,55 @@ jobs:
           buildsPath: builds
           allowDirtyBuild: true
 
+      - name: Require successful Unity preflight
+        run: |
+          set -euo pipefail
+          marker="Library/SILENCE_BUILD_VALIDATION_${{ matrix.targetPlatform }}.ok"
+          test -s "$marker" || {
+            echo "::error::Unity did not complete SILENCE pre-build validation for ${{ matrix.targetPlatform }}."
+            echo "::error::A Unity callback may have logged an exception while the builder still reported success."
+            exit 1
+          }
+          grep -Fxq "target=${{ matrix.targetPlatform }}" "$marker"
+          grep -Fxq "unity=6000.0.33f1" "$marker"
+          grep -Fxq "startupScene=validated" "$marker"
+          echo "Unity preflight marker verified: $marker"
+
+      - name: Validate Android APK output
+        if: matrix.targetPlatform == 'Android'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find builds/Android -type f -name '*.apk' -print)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one Android APK; found ${#apks[@]}."
+            find builds/Android -maxdepth 3 -type f -print || true
+            exit 1
+          fi
+          python3 - "${apks[0]}" <<'PY'
+          import pathlib, sys, zipfile
+          apk = pathlib.Path(sys.argv[1])
+          assert apk.is_file() and apk.stat().st_size > 5_000_000, "APK missing or unexpectedly small"
+          with zipfile.ZipFile(apk) as archive:
+              bad = archive.testzip()
+              assert bad is None, f"Corrupt APK entry: {bad}"
+              names = set(archive.namelist())
+              required = {
+                  "AndroidManifest.xml",
+                  "classes.dex",
+                  "lib/arm64-v8a/libil2cpp.so",
+                  "lib/arm64-v8a/libunity.so",
+                  "lib/armeabi-v7a/libil2cpp.so",
+                  "lib/armeabi-v7a/libunity.so",
+              }
+              missing = sorted(required - names)
+              assert not missing, "APK is missing required Android/IL2CPP entries: " + ", ".join(missing)
+          print(f"Android APK structure and both IL2CPP ABIs validated: {apk} ({apk.stat().st_size} bytes)")
+          PY
+
       - name: Validate PC PWA output
         if: matrix.targetPlatform == 'WebGL'
+        shell: bash
         run: |
           set -euo pipefail
           root="builds/WebGL/SILENCE"
@@ -170,52 +222,123 @@ jobs:
           done
           grep -q 'rel="manifest"' "$root/index.html" || { echo "::error::PWA manifest is not linked from index.html"; exit 1; }
           grep -q 'serviceWorker.register' "$root/index.html" || { echo "::error::Service worker is not registered by index.html"; exit 1; }
+          grep -q 'companyName: "Silence Project"' "$root/index.html" || { echo "::error::Unexpected Unity companyName in WebGL template"; exit 1; }
+          grep -q 'productName: "SILENCE"' "$root/index.html" || { echo "::error::Unexpected Unity productName in WebGL template"; exit 1; }
           if grep -q '{{{' "$root/index.html"; then
             echo "::error::Unresolved Unity WebGL template placeholders remain in index.html"
             exit 1
           fi
+          node --check "$root/service-worker.js"
+          node --check "$root/Build/SILENCE.loader.js"
           python3 - "$root" <<'PY'
-          import gzip, json, pathlib, sys
+          import gzip, json, pathlib, sys, xml.etree.ElementTree as ET
           root = pathlib.Path(sys.argv[1])
           manifest = json.loads((root / "manifest.webmanifest").read_text(encoding="utf-8"))
           assert manifest.get("name") == "SILENCE", "Unexpected PWA manifest name"
+          assert manifest.get("short_name") == "SILENCE", "Unexpected PWA short name"
           assert manifest.get("orientation") == "landscape", "PWA orientation must be landscape"
+          assert manifest.get("display") == "fullscreen", "PWA display mode must be fullscreen"
+          assert manifest.get("start_url") == "./" and manifest.get("scope") == "./", "PWA start URL/scope must be relative to /unity/"
+          icons = manifest.get("icons") or []
+          assert icons, "PWA manifest has no icons"
+          for icon in icons:
+              icon_path = root / icon["src"]
+              assert icon_path.is_file() and icon_path.stat().st_size > 0, f"Missing PWA icon: {icon_path}"
+          ET.parse(root / "icon.svg")
           for name in ("SILENCE.framework.js.gz", "SILENCE.wasm.gz", "SILENCE.data.gz"):
-              with gzip.open(root / "Build" / name, "rb") as stream:
-                  assert stream.read(1), f"{name} is empty or corrupt"
-          print("PWA template, manifest, service worker, Unity payload and gzip integrity validated.")
+              path = root / "Build" / name
+              with gzip.open(path, "rb") as stream:
+                  while stream.read(1024 * 1024):
+                      pass
+          print("PWA manifest, icon, service worker, loader, Unity payload and full gzip CRC integrity validated.")
           PY
 
-      - name: Upload build
+      - name: Upload WebGL build artifact
+        if: matrix.targetPlatform == 'WebGL'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifactName }}
-          path: builds
+          path: builds/WebGL/SILENCE
           if-no-files-found: error
           retention-days: 14
 
-      - name: Prepare GitHub Pages artifact
-        if: matrix.targetPlatform == 'WebGL'
-        uses: actions/upload-pages-artifact@v4
+      - name: Upload Android APK artifact
+        if: matrix.targetPlatform == 'Android'
+        uses: actions/upload-artifact@v4
         with:
-          path: builds/WebGL/SILENCE
+          name: ${{ matrix.artifactName }}
+          path: builds/Android/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
   deploy-pages:
-    name: Deploy PC build to GitHub Pages
+    name: Deploy PC build to GitHub Pages without replacing the existing game
     runs-on: ubuntu-22.04
     needs: build
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Checkout existing main-branch website
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: legacy-site
+
+      - name: Download validated Unity WebGL artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: silence-pwa-webgl
+          path: webgl-artifact
+
+      - name: Assemble Pages site and preserve the existing game
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _site/unity
+          site_files=(
+            index.html game.js monster-model.js environment-assets.js style.css
+            sw.js manifest.json icon.svg icon-192.png icon-512.png
+            silence-app-icon.svg install.html
+          )
+          for file in "${site_files[@]}"; do
+            test -s "legacy-site/$file" || {
+              echo "::error::Existing main-branch website file is missing: $file"
+              exit 1
+            }
+            cp -a "legacy-site/$file" "_site/$file"
+          done
+          for file in index.html manifest.webmanifest service-worker.js icon.svg Build/SILENCE.loader.js Build/SILENCE.framework.js.gz Build/SILENCE.wasm.gz Build/SILENCE.data.gz; do
+            test -s "webgl-artifact/$file" || {
+              echo "::error::Validated Unity artifact is missing: $file"
+              exit 1
+            }
+          done
+          cp -a webgl-artifact/. _site/unity/
+          test -s _site/index.html
+          test -s _site/unity/index.html
+          echo "Existing Three.js site preserved at /silence/."
+          echo "Unity WebGL PWA staged at /silence/unity/."
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-        # Do not attempt to change repository-level Pages settings from GITHUB_TOKEN.
-        # The Pages source must be set to GitHub Actions in repository Settings.
+        # Repository Pages source must be set to GitHub Actions in Settings.
 
-      - name: Deploy WebGL build
+      - name: Upload combined Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Deploy combined Pages site
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Publish deployment URLs
+        if: steps.deployment.outputs.page_url != ''
+        run: |
+          echo "Existing SILENCE website: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Unity WebGL PWA: ${{ steps.deployment.outputs.page_url }}unity/" >> "$GITHUB_STEP_SUMMARY"
