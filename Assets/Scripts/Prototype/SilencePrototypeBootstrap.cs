@@ -49,14 +49,17 @@ public static class SilencePrototypeBootstrap
         // split their landing polygons on some devices. Explicit bidirectional
         // links keep the monster's route continuous without disabling validation.
         Transform linkParent = surface.transform;
+        // Fallback links join the actual floor landings on either side of
+        // each ramp. Their high traversal cost makes the baked physical ramp
+        // the preferred route whenever the NavMesh polygons are continuous.
         AddRampNavigationLink(surface, linkParent, "NavLink 2F to 1F",
-            new Vector3(-10.0f, 0.1f, -7.0f), new Vector3(-2.0f, 4.3f, -7.0f));
+            new Vector3(-11.2f, 0.1f, -7.0f), new Vector3(-1.0f, 4.3f, -7.0f));
         AddRampNavigationLink(surface, linkParent, "NavLink 1F to B1",
-            new Vector3(-2.0f, 4.3f, -7.0f), new Vector3(-10.0f, 8.5f, -7.0f));
+            new Vector3(-1.0f, 4.3f, -7.0f), new Vector3(-11.2f, 8.5f, -7.0f));
         AddRampNavigationLink(surface, linkParent, "NavLink B1 to B2",
-            new Vector3(-10.0f, 8.5f, -7.0f), new Vector3(-2.0f, 12.7f, -7.0f));
+            new Vector3(-11.2f, 8.5f, -7.0f), new Vector3(-1.0f, 12.7f, -7.0f));
         AddRampNavigationLink(surface, linkParent, "NavLink B2 to B3",
-            new Vector3(-2.0f, 12.7f, -7.0f), new Vector3(-10.0f, 16.9f, -7.0f));
+            new Vector3(-1.0f, 12.7f, -7.0f), new Vector3(-11.2f, 16.9f, -7.0f));
     }
 
     private static void AddRampNavigationLink(NavMeshSurface surface, Transform parent,
@@ -139,6 +142,10 @@ public static class SilencePrototypeBootstrap
             {
                 CreateBlock("South floor", new Vector3(0, y - 0.25f, -8.5f),
                     new Vector3(22, 0.5f, 7), concrete, root);
+                // Extend the lower stair landing to the outer wall so the
+                // NavMesh agent has a valid landing beyond the ramp endpoint.
+                CreateBlock("South floor west lower landing", new Vector3(-11.325f, y - 0.25f, -7f),
+                    new Vector3(1.35f, 0.5f, 3.4f), concrete, root);
             }
             else
             {
@@ -149,10 +156,10 @@ public static class SilencePrototypeBootstrap
                 // walkable south, east and west landings around the opening.
                 CreateBlock("South floor south landing", new Vector3(0f, y - 0.25f, -10.35f),
                     new Vector3(22f, 0.5f, 3.3f), concrete, root);
-                CreateBlock("South floor east landing", new Vector3(5f, y - 0.25f, -7f),
-                    new Vector3(13f, 0.5f, 3.4f), concrete, root);
-                CreateBlock("South floor west landing", new Vector3(-11.25f, y - 0.25f, -7f),
-                    new Vector3(1.5f, 0.5f, 3.4f), concrete, root);
+                CreateBlock("South floor east landing", new Vector3(4.825f, y - 0.25f, -7f),
+                    new Vector3(12.35f, 0.5f, 3.4f), concrete, root);
+                CreateBlock("South floor west landing", new Vector3(-11.325f, y - 0.25f, -7f),
+                    new Vector3(1.35f, 0.5f, 3.4f), concrete, root);
                 CreateBlock("South floor north-west connector", new Vector3(-8f, y - 0.25f, -5.15f),
                     new Vector3(6f, 0.5f, 0.3f), concrete, root);
                 CreateBlock("South floor north-east connector", new Vector3(8f, y - 0.25f, -5.15f),
