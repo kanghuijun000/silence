@@ -187,7 +187,6 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
         try
         {
             SilencePrototypeBootstrap.BuildObjectiveObjects(root.transform);
-            SilencePrototypeBootstrap.ValidateObjectiveConnectivity();
         }
         catch (Exception exception)
         {
@@ -198,10 +197,12 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
         statusText.text = "플레이어와 게임 시스템을 준비하고 있습니다...";
         yield return null;
 
+        GameObject player = null;
+        GameObject monster = null;
         try
         {
-            GameObject player = SilencePrototypeBootstrap.BuildPlayer(root.transform);
-            GameObject monster = SilencePrototypeBootstrap.BuildMonster(root.transform, player.transform);
+            player = SilencePrototypeBootstrap.BuildPlayer(root.transform);
+            monster = SilencePrototypeBootstrap.BuildMonster(root.transform, player.transform);
             SilencePrototypeBootstrap.BuildExit(root.transform);
             SilencePrototypeBootstrap.BuildRechargeStations(root.transform);
             SilencePrototypeBootstrap.BuildLighting(root.transform);
@@ -214,12 +215,27 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
             hud.Initialize(player.GetComponent<SilencePrototypePlayerController>(),
                 player.GetComponent<SilencePrototypeSensor>());
 
-            root.AddComponent<SilencePrototypeNavDiagnostics>();
             root.AddComponent<SilencePrototypeApplicationLifecycle>();
             root.AddComponent<SilenceQualitySettings>();
+        }
+        catch (Exception exception)
+        {
+            ShowFailure(root, exception);
+            yield break;
+        }
 
-            // Do not enter gameplay until every required runtime dependency is valid.
+        // NavMeshObstacle carving is asynchronous. Wait for every stationary
+        // bed, cabinet, prop and closed exit door to update the baked route
+        // before the final connectivity checks; checking immediately can pass
+        // against stale polygons that disappear a frame later.
+        statusText.text = "충돌과 층간 이동을 최종 점검하고 있습니다...";
+        yield return new WaitForSecondsRealtime(1.5f);
+
+        try
+        {
+            SilencePrototypeBootstrap.ValidateRuntimeNavigation();
             SilencePrototypeBootstrap.ValidateGameplayReady(root, player, monster);
+            root.AddComponent<SilencePrototypeNavDiagnostics>();
 
             // The title screen is a separate overlay (sorting order 100).
             // Explicitly disable it before starting gameplay so it cannot
