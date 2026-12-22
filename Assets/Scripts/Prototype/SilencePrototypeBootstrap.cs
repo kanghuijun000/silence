@@ -55,6 +55,7 @@ public static class SilencePrototypeBootstrap
         var surface = root.gameObject.AddComponent<NavMeshSurface>();
         surface.collectObjects = CollectObjects.All;
         surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+        Physics.SyncTransforms();
         surface.BuildNavMesh();
 
         if (surface.navMeshData == null)
