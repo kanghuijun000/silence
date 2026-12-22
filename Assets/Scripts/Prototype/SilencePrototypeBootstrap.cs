@@ -82,7 +82,9 @@ public static class SilencePrototypeBootstrap
         link.endPoint = linkObject.transform.InverseTransformPoint(endHit.position);
         link.width = 2.4f;
         link.bidirectional = true;
-        link.costModifier = -1f;
+        // The link is a fallback for any remaining bake seam, not a shortcut.
+        // Prefer the physically walkable ramp whenever its NavMesh is continuous.
+        link.costModifier = 50f;
         link.activated = true;
 
         var linkPath = new NavMeshPath();
