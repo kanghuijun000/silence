@@ -49,7 +49,7 @@ public static class SilencePrototypeBootstrap
     // Synchronous Editor-only smoke-test entry point used by the CI build
     // preflight. It exercises the same procedural geometry and NavMesh path
     // checks before either player target is allowed to compile.
-    public static void BuildNavigationForEditorSmokeTest(Transform root)
+    public static NavMeshDataInstance BuildNavigationForEditorSmokeTest(Transform root)
     {
         if (root == null)
             throw new System.InvalidOperationException("Navigation smoke-test root is missing.");
@@ -63,13 +63,27 @@ public static class SilencePrototypeBootstrap
         if (surface.navMeshData == null)
             throw new System.InvalidOperationException("Editor smoke test could not bake NavMesh data.");
 
-        // BuildNavMesh registers the generated data when this surface belongs
-        // to a regular loaded scene. The smoke test therefore uses an additive
-        // scene rather than a Preview Scene (where AI Navigation skips AddData).
-        CreateRampNavigationLinks(surface);
-        ValidatePhysicalFloorConnectivity();
-        ValidateFloorConnectivity();
-        ValidateObjectiveConnectivity();
+        // NavMeshSurface deliberately skips AddData for Preview Scene objects.
+        // Register the baked data directly for this isolated editor-only test;
+        // the returned instance is explicitly removed by the caller in finally.
+        NavMeshDataInstance smokeTestData = NavMesh.AddNavMeshData(
+            surface.navMeshData, surface.transform.position, surface.transform.rotation);
+        if (!smokeTestData.valid)
+            throw new System.InvalidOperationException("Editor smoke test could not register baked NavMesh data.");
+
+        try
+        {
+            CreateRampNavigationLinks(surface);
+            ValidatePhysicalFloorConnectivity();
+            ValidateFloorConnectivity();
+            ValidateObjectiveConnectivity();
+            return smokeTestData;
+        }
+        catch
+        {
+            smokeTestData.Remove();
+            throw;
+        }
     }
 
     public static void ValidatePhysicalFloorConnectivity()
