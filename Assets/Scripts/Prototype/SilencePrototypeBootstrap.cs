@@ -862,14 +862,16 @@ public static class SilencePrototypeBootstrap
             throw new System.InvalidOperationException(
                 "Player spawn and monster spawn are not connected by a complete NavMesh path.");
 
+        var eventSystems = Object.FindObjectsByType<UnityEngine.EventSystems.EventSystem>(
+            FindObjectsSortMode.None);
         var eventSystem = UnityEngine.EventSystems.EventSystem.current;
         var inputModule = eventSystem != null
             ? eventSystem.GetComponent<UnityEngine.EventSystems.BaseInputModule>()
             : null;
-        if (eventSystem == null || !eventSystem.isActiveAndEnabled ||
+        if (eventSystems.Length != 1 || eventSystem == null || !eventSystem.isActiveAndEnabled ||
             inputModule == null || !inputModule.isActiveAndEnabled)
             throw new System.InvalidOperationException(
-                "UI EventSystem or its active input module is missing.");
+                "Exactly one active UI EventSystem and input module are required.");
 
         var hud = root.GetComponent<SilencePrototypeHUD>();
         var hudCanvas = hud != null ? hud.GetComponentInChildren<Canvas>(true) : null;
@@ -899,9 +901,25 @@ public static class SilencePrototypeBootstrap
             throw new System.InvalidOperationException(
                 "Application lifecycle pause handling is missing.");
 
-        if (SilencePrototypeGameState.HasStarted)
+        if (Object.FindObjectsByType<SilencePrototypeExit>(FindObjectsSortMode.None).Length != 1)
             throw new System.InvalidOperationException(
-                "Gameplay state started before startup validation completed.");
+                "The B3 exit trigger is missing or duplicated.");
+
+        if (SilencePrototypeAudio.Instance == null)
+            throw new System.InvalidOperationException(
+                "The procedural audio system was not initialized.");
+
+        if (root.GetComponent<SilenceQualitySettings>() == null)
+            throw new System.InvalidOperationException(
+                "The in-game graphics settings controller is missing.");
+
+        if (Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length != 1)
+            throw new System.InvalidOperationException(
+                "Exactly one active AudioListener is required.");
+
+        if (SilencePrototypeGameState.HasStarted || Time.timeScale != 1f)
+            throw new System.InvalidOperationException(
+                "Gameplay state or time scale changed before startup validation completed.");
     }
 
     public static GameObject BuildPlayer(Transform root)
