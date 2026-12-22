@@ -76,9 +76,12 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
         }
 
         bool flooded = CurrentFloorIndex == 3;
+        // Use this frame's sprint decision. IsRunning is updated only after
+        // CharacterController.Move, so reading it here caused a one-frame
+        // walk-speed delay whenever sprint was pressed or released.
         float speed = flooded
-            ? (IsRunning ? floodedRunSpeed : floodedWalkSpeed)
-            : (IsRunning ? runSpeed : walkSpeed);
+            ? (wantsRun ? floodedRunSpeed : floodedWalkSpeed)
+            : (wantsRun ? runSpeed : walkSpeed);
         Vector3 horizontal = transform.right * move.x + transform.forward * move.y;
 
         if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
