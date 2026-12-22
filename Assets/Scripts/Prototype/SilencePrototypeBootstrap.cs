@@ -939,6 +939,11 @@ public static class SilencePrototypeBootstrap
         if (monster.GetComponent<NavMeshAgent>() == null)
             throw new System.InvalidOperationException("Monster NavMeshAgent is missing.");
 
+        var monsterAI = monster.GetComponent<SilencePrototypeMonsterAI>();
+        if (monsterAI == null || !monsterAI.enabled)
+            throw new System.InvalidOperationException("Monster AI is missing during the navigation smoke test.");
+        monsterAI.ValidatePatrolRoutes();
+
         var path = new NavMeshPath();
         if (!NavMesh.CalculatePath(playerPosition.position, monsterPosition.position,
             NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
@@ -1001,6 +1006,8 @@ public static class SilencePrototypeBootstrap
             monsterAI == null || !monsterAI.enabled)
             throw new System.InvalidOperationException(
                 "Monster AI is not attached to a valid NavMesh.");
+
+        monsterAI.ValidatePatrolRoutes();
 
         var path = new NavMeshPath();
         if (!NavMesh.CalculatePath(playerNavPosition.position, monsterAgent.nextPosition,
