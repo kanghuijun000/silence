@@ -1,4 +1,5 @@
 using System;
+using Object = UnityEngine.Object;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
