@@ -247,8 +247,10 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
         if (canvas != null)
             canvas.gameObject.SetActive(true);
 
-        Time.timeScale = 1f;
-        SilencePrototypeGameState.ReleaseCursor();
+        // Roll back every global state flag as well as the runtime objects.
+        // This also handles an exception during the final gameplay transition.
+        SilencePrototypeGameState.Reset();
+        SilencePrototypeObjectives.Reset();
         isBuilding = false;
         startButton.gameObject.SetActive(false);
         retryButton.gameObject.SetActive(true);
