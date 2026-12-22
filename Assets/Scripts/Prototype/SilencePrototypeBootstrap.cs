@@ -721,7 +721,7 @@ public static class SilencePrototypeBootstrap
         var hud = root.GetComponent<SilencePrototypeHUD>();
         var hudCanvas = hud != null ? hud.GetComponentInChildren<Canvas>(true) : null;
         if (hud == null || hudCanvas == null ||
-            hudCanvas.GetComponent<GraphicRaycaster>() == null)
+            hudCanvas.GetComponent<UnityEngine.UI.GraphicRaycaster>() == null)
             throw new System.InvalidOperationException(
                 "Gameplay HUD or its UI raycaster is missing.");
 
