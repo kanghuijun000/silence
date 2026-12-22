@@ -40,7 +40,58 @@ public static class SilencePrototypeBootstrap
 
         surface.AddData();
         CreateRampNavigationLinks(surface);
+        ValidatePhysicalFloorConnectivity();
         ValidateFloorConnectivity();
+    }
+
+    // Synchronous Editor-only smoke-test entry point used by the CI build
+    // preflight. It exercises the same procedural geometry and NavMesh path
+    // checks before either player target is allowed to compile.
+    public static void BuildNavigationForEditorSmokeTest(Transform root)
+    {
+        if (root == null)
+            throw new System.InvalidOperationException("Navigation smoke-test root is missing.");
+
+        var surface = root.gameObject.AddComponent<NavMeshSurface>();
+        surface.collectObjects = CollectObjects.All;
+        surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+        surface.BuildNavMesh();
+
+        if (surface.navMeshData == null)
+            throw new System.InvalidOperationException("Editor smoke test could not bake NavMesh data.");
+
+        CreateRampNavigationLinks(surface);
+        ValidatePhysicalFloorConnectivity();
+        ValidateFloorConnectivity();
+        ValidateObjectiveConnectivity();
+    }
+
+    private static void ValidatePhysicalFloorConnectivity()
+    {
+        var links = Object.FindObjectsByType<NavMeshLink>(FindObjectsSortMode.None);
+        foreach (var link in links)
+        {
+            if (link != null)
+                link.activated = false;
+        }
+
+        try
+        {
+            // The physical ramp must connect the floors by itself. The
+            // high-cost links are fallback navigation only and may not hide
+            // a broken or ceiling-blocked staircase.
+            ValidateFloorConnectivity();
+        }
+        finally
+        {
+            foreach (var link in links)
+            {
+                if (link != null)
+                    link.activated = true;
+            }
+        }
+
+        Debug.Log("[SILENCE NAV PHYSICAL TEST] All floors are connected through the physical ramps without fallback links.");
     }
 
     private static void CreateRampNavigationLinks(NavMeshSurface surface)
@@ -1284,8 +1335,11 @@ public sealed class SilencePrototypeRuntimeAssetOwner : MonoBehaviour
     {
         for (int i = ownedAssets.Count - 1; i >= 0; i--)
         {
-            if (ownedAssets[i] != null)
+            if (ownedAssets[i] == null) continue;
+            if (Application.isPlaying)
                 Destroy(ownedAssets[i]);
+            else
+                DestroyImmediate(ownedAssets[i]);
         }
 
         ownedAssets.Clear();
