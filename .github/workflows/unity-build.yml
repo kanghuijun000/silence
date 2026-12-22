@@ -183,7 +183,7 @@ jobs:
           buildName: SILENCE
           buildsPath: builds
           dockerShmSize: 2g
-          containerRegistryImageVersion: 4.0.0
+          containerRegistryImageVersion: 4
           allowDirtyBuild: true
 
       - name: Require successful Unity preflight
