@@ -80,10 +80,15 @@ public static class SilenceProjectSetup
 
     private static void ValidateProceduralNavigation()
     {
-        // CI may start with an unsaved Untitled scene. A preview scene can be
-        // created without replacing it, but Unity does not allow preview scenes
-        // to become the active scene. Move only the temporary smoke-test root.
-        Scene smokeScene = EditorSceneManager.NewPreviewScene();
+        // CI may start with an unsaved Untitled scene. Use a regular additive
+        // scene so NavMeshSurface can register its baked data with the NavMesh
+        // world; AI Navigation intentionally skips AddData for Preview Scenes.
+        // Keep the user's original active scene untouched throughout the test.
+        Scene originalActiveScene = SceneManager.GetActiveScene();
+        Scene smokeScene = EditorSceneManager.NewScene(
+            NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+        if (originalActiveScene.IsValid() && originalActiveScene.isLoaded)
+            SceneManager.SetActiveScene(originalActiveScene);
         GameObject root = null;
 
         try
@@ -125,8 +130,11 @@ public static class SilenceProjectSetup
             SilencePrototypeObjectives.Reset();
             SilencePrototypeGameState.Reset();
 
-            if (smokeScene.IsValid())
-                EditorSceneManager.ClosePreviewScene(smokeScene);
+            if (originalActiveScene.IsValid() && originalActiveScene.isLoaded)
+                SceneManager.SetActiveScene(originalActiveScene);
+
+            if (smokeScene.IsValid() && smokeScene.isLoaded)
+                EditorSceneManager.CloseScene(smokeScene, true);
         }
     }
 
