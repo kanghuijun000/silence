@@ -598,10 +598,8 @@ public static class SilencePrototypeBootstrap
         string[] objectiveNames = { "B2 access card", "B1 power panel" };
 
         if (!NavMesh.SamplePosition(startPoint, out NavMeshHit start, 2f, NavMesh.AllAreas))
-        {
-            Debug.LogWarning("[SILENCE OBJECTIVE NAV TEST] Could not sample the 1F start point.");
-            return;
-        }
+            throw new System.InvalidOperationException(
+                "[SILENCE OBJECTIVE NAV VALIDATION] Could not sample the 1F start point.");
 
         for (int i = 0; i < objectivePoints.Length; i++)
         {
@@ -640,10 +638,8 @@ public static class SilencePrototypeBootstrap
         };
 
         if (!NavMesh.SamplePosition(checkpoints[0], out NavMeshHit start, 2f, NavMesh.AllAreas))
-        {
-            Debug.LogWarning("[SILENCE NAV TEST] Could not sample the first-floor start point.");
-            return;
-        }
+            throw new System.InvalidOperationException(
+                "[SILENCE NAV VALIDATION] Could not sample the first-floor start point.");
 
         for (int i = 1; i < checkpoints.Length; i++)
         {
