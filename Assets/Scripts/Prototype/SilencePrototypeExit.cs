@@ -36,7 +36,10 @@ public static class SilencePrototypeGameState
         HasStarted = true;
         IsPaused = false;
         Time.timeScale = 1f;
-        SetCursor(true);
+        // WebGL pointer lock must be requested by the original user gesture in
+        // BeginGame. Do not issue a second asynchronous request after loading.
+        if (Application.platform != RuntimePlatform.WebGLPlayer)
+            SetCursor(true);
         SilencePrototypeAudio.SetPaused(false);
     }
 
