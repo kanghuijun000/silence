@@ -95,9 +95,13 @@ public static class SilenceProjectSetup
             SilencePrototypeBootstrap.BuildHospitalDressing(root.transform);
             SilencePrototypeBootstrap.BuildObjectiveObjects(root.transform);
             SilencePrototypeBootstrap.BuildExit(root.transform);
-            SilencePrototypeBootstrap.BuildRechargeStations(root.transform);
             SilencePrototypeBootstrap.ValidatePhysicalRampClearance();
             SilencePrototypeBootstrap.BuildNavigationForEditorSmokeTest(root.transform);
+
+            // Recharge stations are trigger volumes. Create them after the bake
+            // so their own colliders cannot mask a missing floor under a station.
+            SilencePrototypeBootstrap.BuildRechargeStations(root.transform);
+            SilencePrototypeBootstrap.ValidateRechargeStationNavigation();
 
             GameObject player = SilencePrototypeBootstrap.BuildPlayer(root.transform);
             GameObject monster = SilencePrototypeBootstrap.BuildMonster(root.transform, player.transform);
