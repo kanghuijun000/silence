@@ -607,8 +607,8 @@ public static class SilencePrototypeBootstrap
         {
             if (!NavMesh.SamplePosition(objectivePoints[i], out NavMeshHit destination, 1.5f, NavMesh.AllAreas))
             {
-                Debug.LogWarning("[SILENCE OBJECTIVE NAV TEST] Could not sample " + objectiveNames[i] + ".");
-                continue;
+                throw new System.InvalidOperationException(
+                    "[SILENCE OBJECTIVE NAV VALIDATION] Could not sample " + objectiveNames[i] + ".");
             }
 
             var path = new NavMeshPath();
@@ -618,7 +618,8 @@ public static class SilencePrototypeBootstrap
             if (complete)
                 Debug.Log("[SILENCE OBJECTIVE NAV TEST] 1F -> " + objectiveNames[i] + " reachable.");
             else
-                Debug.LogWarning("[SILENCE OBJECTIVE NAV TEST] " + objectiveNames[i] +
+                throw new System.InvalidOperationException(
+                    "[SILENCE OBJECTIVE NAV VALIDATION] " + objectiveNames[i] +
                     " is not reachable from 1F. Status: " + path.status);
         }
     }
@@ -648,8 +649,8 @@ public static class SilencePrototypeBootstrap
         {
             if (!NavMesh.SamplePosition(checkpoints[i], out NavMeshHit end, 2f, NavMesh.AllAreas))
             {
-                Debug.LogWarning("[SILENCE NAV TEST] Could not sample " + floorNames[i] + " checkpoint.");
-                continue;
+                throw new System.InvalidOperationException(
+                    "[SILENCE NAV VALIDATION] Could not sample " + floorNames[i] + " checkpoint.");
             }
 
             var path = new NavMeshPath();
@@ -664,9 +665,69 @@ public static class SilencePrototypeBootstrap
                 Debug.Log("[SILENCE NAV TEST] 1F ↔ " + floorNames[i] +
                     " connected in both directions. Corners: " + path.corners.Length + "/" + reversePath.corners.Length);
             else
-                Debug.LogWarning("[SILENCE NAV TEST] 1F ↔ " + floorNames[i] +
+                throw new System.InvalidOperationException(
+                    "[SILENCE NAV VALIDATION] 1F ↔ " + floorNames[i] +
                     " connectivity failure. Forward: " + path.status + ", reverse: " + reversePath.status);
         }
+    }
+
+    public static void ValidateGameplayReady(GameObject root, GameObject player, GameObject monster)
+    {
+        if (root == null)
+            throw new System.InvalidOperationException("Runtime root was not created.");
+
+        if (player == null || !player.activeInHierarchy)
+            throw new System.InvalidOperationException("Player object is missing or inactive.");
+
+        var characterController = player.GetComponent<CharacterController>();
+        var playerController = player.GetComponent<SilencePrototypePlayerController>();
+        var playerCamera = player.GetComponentInChildren<Camera>(true);
+        if (characterController == null || !characterController.enabled ||
+            playerController == null || !playerController.enabled ||
+            playerCamera == null || !playerCamera.enabled)
+            throw new System.InvalidOperationException(
+                "Player movement or first-person camera is not ready.");
+
+        if (Camera.main != playerCamera)
+            throw new System.InvalidOperationException(
+                "Player camera is not registered as the active MainCamera.");
+
+        if (!NavMesh.SamplePosition(player.transform.position, out NavMeshHit playerNavPosition,
+            1.5f, NavMesh.AllAreas))
+            throw new System.InvalidOperationException(
+                "Player spawn point is outside the baked NavMesh.");
+
+        if (monster == null || !monster.activeInHierarchy)
+            throw new System.InvalidOperationException("Monster object is missing or inactive.");
+
+        var monsterAgent = monster.GetComponent<NavMeshAgent>();
+        var monsterAI = monster.GetComponent<SilencePrototypeMonsterAI>();
+        if (monsterAgent == null || !monsterAgent.enabled || !monsterAgent.isOnNavMesh ||
+            monsterAI == null || !monsterAI.enabled)
+            throw new System.InvalidOperationException(
+                "Monster AI is not attached to a valid NavMesh.");
+
+        var path = new NavMeshPath();
+        if (!NavMesh.CalculatePath(playerNavPosition.position, monsterAgent.nextPosition,
+            NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
+            throw new System.InvalidOperationException(
+                "Player spawn and monster spawn are not connected by a complete NavMesh path.");
+
+        if (UnityEngine.EventSystems.EventSystem.current == null ||
+            UnityEngine.EventSystems.EventSystem.current.GetComponent<UnityEngine.EventSystems.BaseInputModule>() == null)
+            throw new System.InvalidOperationException(
+                "UI EventSystem or its input module is missing.");
+
+        var hud = root.GetComponent<SilencePrototypeHUD>();
+        var hudCanvas = hud != null ? hud.GetComponentInChildren<Canvas>(true) : null;
+        if (hud == null || hudCanvas == null ||
+            hudCanvas.GetComponent<GraphicRaycaster>() == null)
+            throw new System.InvalidOperationException(
+                "Gameplay HUD or its UI raycaster is missing.");
+
+        if (SilencePrototypeGameState.HasStarted)
+            throw new System.InvalidOperationException(
+                "Gameplay state started before startup validation completed.");
     }
 
     public static GameObject BuildPlayer(Transform root)
