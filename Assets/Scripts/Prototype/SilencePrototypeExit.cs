@@ -132,7 +132,8 @@ public sealed class SilencePrototypeExit : MonoBehaviour
 
     private void Update()
     {
-        if (!SilencePrototypeObjectives.CanEscape || doorPanel == null) return;
+        if (!SilencePrototypeObjectives.CanEscape ||
+            SilencePrototypeGameState.HasBeenCaught || doorPanel == null) return;
 
         if (!statusLightChanged && statusLightRenderer != null)
         {
