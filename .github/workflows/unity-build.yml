@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: silence-unity-build
+  group: silence-unity-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
