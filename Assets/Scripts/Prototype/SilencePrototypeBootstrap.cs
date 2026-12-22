@@ -272,6 +272,11 @@ public static class SilencePrototypeBootstrap
         ValidateRampHeadroom();
     }
 
+    public static void ValidatePhysicalRampClearance()
+    {
+        ValidateRampHeadroom();
+    }
+
     private static void ValidateRampHeadroom()
     {
         // The player is 1.8m tall. Check the physical route itself, not just
@@ -896,6 +901,39 @@ public static class SilencePrototypeBootstrap
         }
 
         Debug.Log("[SILENCE STATION TEST] All five recharge stations are positioned on walkable NavMesh.");
+    }
+
+    public static void ValidatePlayerMonsterNavigation(GameObject player, GameObject monster)
+    {
+        if (player == null || !player.activeInHierarchy)
+            throw new System.InvalidOperationException("Player is missing during the navigation smoke test.");
+        if (monster == null || !monster.activeInHierarchy)
+            throw new System.InvalidOperationException("Monster is missing during the navigation smoke test.");
+
+        var characterController = player.GetComponent<CharacterController>();
+        var playerCamera = player.GetComponentInChildren<Camera>(true);
+        if (characterController == null || !characterController.enabled ||
+            playerCamera == null || !playerCamera.enabled)
+            throw new System.InvalidOperationException("Player collider or camera failed the navigation smoke test.");
+
+        if (!NavMesh.SamplePosition(player.transform.position, out NavMeshHit playerPosition,
+            1.5f, NavMesh.AllAreas))
+            throw new System.InvalidOperationException("Player spawn is not on a walkable NavMesh floor.");
+
+        if (!NavMesh.SamplePosition(monster.transform.position, out NavMeshHit monsterPosition,
+            1.5f, NavMesh.AllAreas))
+            throw new System.InvalidOperationException("Monster spawn is not on a walkable NavMesh floor.");
+
+        if (monster.GetComponent<NavMeshAgent>() == null)
+            throw new System.InvalidOperationException("Monster NavMeshAgent is missing.");
+
+        var path = new NavMeshPath();
+        if (!NavMesh.CalculatePath(playerPosition.position, monsterPosition.position,
+            NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
+            throw new System.InvalidOperationException(
+                "Player spawn and monster spawn do not have a complete path after environment obstacles.");
+
+        Debug.Log("[SILENCE PLAYER/MONSTER TEST] Player and monster spawns are connected through the completed environment.");
     }
 
     public static void ValidateGameplayReady(GameObject root, GameObject player, GameObject monster)
