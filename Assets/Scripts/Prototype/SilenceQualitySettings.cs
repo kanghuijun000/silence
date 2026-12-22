@@ -176,7 +176,7 @@ public sealed class SilenceQualitySettings : MonoBehaviour
         QualitySettings.shadowCascades = preset.ShadowCascades;
         QualitySettings.lodBias = preset.LodBias;
         QualitySettings.maximumLODLevel = 0;
-        QualitySettings.masterTextureLimit = 0;
+        QualitySettings.globalTextureMipmapLimit = 0;
         QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
 
         var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
