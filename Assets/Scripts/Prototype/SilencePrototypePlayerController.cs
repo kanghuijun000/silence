@@ -172,8 +172,13 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
 
     private void ApplyLook()
     {
-        float mouseX = Input.GetAxis("Mouse X") * 2.2f;
-        float mouseY = Input.GetAxis("Mouse Y") * 2.2f;
+        // Normal FPS look uses a locked/hidden cursor. If the browser or
+        // operating system refuses pointer lock, allow right-button drag look
+        // so the player is never left unable to turn the camera.
+        bool cursorCaptured = Cursor.lockState == CursorLockMode.Locked;
+        bool dragLook = !cursorCaptured && Input.GetMouseButton(1);
+        float mouseX = cursorCaptured || dragLook ? Input.GetAxisRaw("Mouse X") * 2.2f : 0f;
+        float mouseY = cursorCaptured || dragLook ? Input.GetAxisRaw("Mouse Y") * 2.2f : 0f;
         float touchX = 0f;
         float touchY = 0f;
 
