@@ -25,6 +25,11 @@ public static class SilencePrototypeGameState
         SetCursor(true);
     }
 
+    public static void ReleaseCursor()
+    {
+        SetCursor(false);
+    }
+
     public static void StartGame()
     {
         if (IsOver) return;
