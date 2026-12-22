@@ -1,7 +1,9 @@
 #if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.Build;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
@@ -72,6 +74,45 @@ public static class SilenceProjectSetup
             PlayerSettings.allowedAutorotateToLandscapeLeft ||
             PlayerSettings.allowedAutorotateToLandscapeRight)
             throw new BuildFailedException("SILENCE: Strict landscape-only orientation settings were not applied.");
+
+        ValidateProceduralNavigation();
+    }
+
+    private static void ValidateProceduralNavigation()
+    {
+        Scene originalActiveScene = SceneManager.GetActiveScene();
+        Scene smokeScene = EditorSceneManager.NewScene(
+            NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+        GameObject root = null;
+
+        try
+        {
+            if (!SceneManager.SetActiveScene(smokeScene))
+                throw new BuildFailedException("SILENCE: Could not activate the temporary NavMesh smoke-test scene.");
+
+            root = SilencePrototypeBootstrap.CreateRuntimeRoot();
+            SilencePrototypeBootstrap.BuildAtrium(root.transform);
+            SilencePrototypeBootstrap.BuildNavigationForEditorSmokeTest(root.transform);
+
+            Debug.Log("[SILENCE BUILD PREFLIGHT] Procedural ramp geometry, physical NavMesh connectivity, fallback links and objective routes passed.");
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogException(exception);
+            throw new BuildFailedException(
+                "SILENCE: Procedural navigation smoke test failed: " + exception.Message);
+        }
+        finally
+        {
+            if (root != null)
+                Object.DestroyImmediate(root);
+
+            if (originalActiveScene.IsValid() && originalActiveScene.isLoaded)
+                SceneManager.SetActiveScene(originalActiveScene);
+
+            if (smokeScene.IsValid() && smokeScene.isLoaded)
+                EditorSceneManager.CloseScene(smokeScene, true);
+        }
     }
 
 
