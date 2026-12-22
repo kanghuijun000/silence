@@ -396,6 +396,13 @@ public static class SilencePrototypeBootstrap
                 // Hospital wards and observation/service areas.
                 BuildWardBed(new Vector3(6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
                 BuildWardBed(new Vector3(-6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
+                // The south-west position is the stairwell opening on 1F.
+                // Keep its bed on the solid south landing instead of floating
+                // it over the ramp and leaving an orphaned carving obstacle.
+                Vector3 southWestBedPosition = floor == 1
+                    ? new Vector3(-6.7f, y, -10f)
+                    : new Vector3(-6.7f, y, -8.1f);
+                BuildWardBed(southWestBedPosition, 0f, metal, mattress, sheet, root);
                 BuildWardBed(new Vector3(6.7f, y, -8.1f), 180f, metal, mattress, sheet, root);
                 CreateVisualBlock("Observation window", new Vector3(11.78f, y + 2.35f, 3.1f),
                     new Vector3(0.06f, 1.15f, 2.6f), glass, root);
@@ -506,6 +513,8 @@ public static class SilencePrototypeBootstrap
             var bedInstance = Object.Instantiate(importedBed, floorPosition, Quaternion.Euler(0f, yaw, 0f), root);
             bedInstance.name = "Imported hospital bed";
             bedInstance.transform.localScale = Vector3.one * 0.55f;
+            foreach (var importedCollider in bedInstance.GetComponentsInChildren<Collider>(true))
+                importedCollider.enabled = false;
 
             // Keep the collision/navigation bounds independent of the model's
             // imported pivot and scale so both imported and fallback beds match.
@@ -616,6 +625,13 @@ public static class SilencePrototypeBootstrap
         instance.transform.position = position;
         instance.transform.rotation = rotation;
         instance.transform.localScale = Vector3.one * uniformScale;
+
+        // Imported GLB objects are visual-only. Their explicit proxy obstacles
+        // below are the sole collision source for props that need blocking;
+        // disable prefab colliders to avoid unbaked, duplicate runtime blockers.
+        foreach (var importedCollider in instance.GetComponentsInChildren<Collider>(true))
+            importedCollider.enabled = false;
+
         AddStaticPropCollision(resourcePath, position, rotation, parent);
         return true;
     }
