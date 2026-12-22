@@ -144,8 +144,8 @@ public static class SilencePrototypeBootstrap
                     new Vector3(22, 0.5f, 7), concrete, root);
                 // Extend the lower stair landing to the outer wall so the
                 // NavMesh agent has a valid landing beyond the ramp endpoint.
-                CreateBlock("South floor west lower landing", new Vector3(-11.325f, y - 0.25f, -7f),
-                    new Vector3(1.35f, 0.5f, 3.4f), concrete, root);
+                CreateBlock("South floor west lower landing", new Vector3(-11f, y - 0.25f, -7f),
+                    new Vector3(2f, 0.5f, 3.4f), concrete, root);
             }
             else
             {
@@ -156,10 +156,10 @@ public static class SilencePrototypeBootstrap
                 // walkable south, east and west landings around the opening.
                 CreateBlock("South floor south landing", new Vector3(0f, y - 0.25f, -10.35f),
                     new Vector3(22f, 0.5f, 3.3f), concrete, root);
-                CreateBlock("South floor east landing", new Vector3(4.825f, y - 0.25f, -7f),
-                    new Vector3(12.35f, 0.5f, 3.4f), concrete, root);
-                CreateBlock("South floor west landing", new Vector3(-11.325f, y - 0.25f, -7f),
-                    new Vector3(1.35f, 0.5f, 3.4f), concrete, root);
+                CreateBlock("South floor east landing", new Vector3(4.5f, y - 0.25f, -7f),
+                    new Vector3(13f, 0.5f, 3.4f), concrete, root);
+                CreateBlock("South floor west landing", new Vector3(-11f, y - 0.25f, -7f),
+                    new Vector3(2f, 0.5f, 3.4f), concrete, root);
                 CreateBlock("South floor north-west connector", new Vector3(-8f, y - 0.25f, -5.15f),
                     new Vector3(6f, 0.5f, 0.3f), concrete, root);
                 CreateBlock("South floor north-east connector", new Vector3(8f, y - 0.25f, -5.15f),
@@ -203,10 +203,10 @@ public static class SilencePrototypeBootstrap
         // Keep the ramp ends flush with both floor surfaces and overlap each
         // landing enough for the voxelized NavMesh bake to form continuous polygons.
         // The wider, shallower run also gives the player a reliable physical route.
-        BuildRamp(new Vector3(-6.0f, 1.94f, -7.0f), 9.3f, 4.2f, 3.2f, concrete, dark, rail, root);
-        BuildRamp(new Vector3(-6.0f, 6.14f, -7.0f), -9.3f, 4.2f, 3.2f, concrete, dark, rail, root);
-        BuildRamp(new Vector3(-6.0f, 10.34f, -7.0f), 9.3f, 4.2f, 3.2f, concrete, dark, rail, root);
-        BuildRamp(new Vector3(-6.0f, 14.54f, -7.0f), -9.3f, 4.2f, 3.2f, concrete, dark, rail, root);
+        BuildRamp(new Vector3(-6.0f, 1.945f, -7.0f), 8.0f, 4.2f, 3.2f, concrete, dark, rail, root);
+        BuildRamp(new Vector3(-6.0f, 6.145f, -7.0f), -8.0f, 4.2f, 3.2f, concrete, dark, rail, root);
+        BuildRamp(new Vector3(-6.0f, 10.345f, -7.0f), 8.0f, 4.2f, 3.2f, concrete, dark, rail, root);
+        BuildRamp(new Vector3(-6.0f, 14.545f, -7.0f), -8.0f, 4.2f, 3.2f, concrete, dark, rail, root);
 
         // Simple structural columns help judge scale and sight lines.
         for (int floor = 0; floor < 5; floor++)
@@ -228,12 +228,12 @@ public static class SilencePrototypeBootstrap
         Physics.SyncTransforms();
         Vector3[] rampCenters =
         {
-            new Vector3(-6f, 1.94f, -7f),
-            new Vector3(-6f, 6.14f, -7f),
-            new Vector3(-6f, 10.34f, -7f),
-            new Vector3(-6f, 14.54f, -7f)
+            new Vector3(-6f, 1.945f, -7f),
+            new Vector3(-6f, 6.145f, -7f),
+            new Vector3(-6f, 10.345f, -7f),
+            new Vector3(-6f, 14.545f, -7f)
         };
-        float[] rampRuns = { 9.3f, -9.3f, 9.3f, -9.3f };
+        float[] rampRuns = { 8f, -8f, 8f, -8f };
 
         for (int rampIndex = 0; rampIndex < rampCenters.Length; rampIndex++)
         {
