@@ -582,6 +582,7 @@ public static class SilencePrototypeBootstrap
             importedObstacle.shape = NavMeshObstacleShape.Box;
             importedObstacle.size = new Vector3(1.25f, 1.1f, 2.3f);
             importedObstacle.carving = true;
+            AddNotWalkableNavMeshModifierVolume(importedObstacle);
             var importedBedCollider = importedBedObstacleObject.AddComponent<BoxCollider>();
             importedBedCollider.size = new Vector3(1.25f, 1.1f, 2.3f);
             return;
@@ -594,6 +595,7 @@ public static class SilencePrototypeBootstrap
         bedObstacle.shape = NavMeshObstacleShape.Box;
         bedObstacle.size = new Vector3(1.25f, 1.1f, 2.3f);
         bedObstacle.carving = true;
+        AddNotWalkableNavMeshModifierVolume(bedObstacle);
         var fallbackBedCollider = bedObstacleObject.AddComponent<BoxCollider>();
         fallbackBedCollider.size = new Vector3(1.25f, 1.1f, 2.3f);
 
@@ -724,6 +726,27 @@ public static class SilencePrototypeBootstrap
         obstacle.shape = NavMeshObstacleShape.Box;
         obstacle.size = size;
         obstacle.carving = true;
+        AddNotWalkableNavMeshModifierVolume(obstacle);
+    }
+
+    private static void AddNotWalkableNavMeshModifierVolume(NavMeshObstacle obstacle)
+    {
+        // Runtime NavMesh is baked before these obstacles are created and uses
+        // NavMeshObstacle carving. The editor smoke test creates dressing first,
+        // so add equivalent bake-only volumes to prevent false-positive paths.
+        if (Application.isPlaying) return;
+        if (obstacle == null || obstacle.shape != NavMeshObstacleShape.Box)
+            throw new InvalidOperationException("SILENCE: Expected a configured box NavMeshObstacle.");
+
+        int notWalkableArea = NavMesh.GetAreaFromName("Not Walkable");
+        float scaleY = Mathf.Abs(obstacle.transform.lossyScale.y);
+        if (notWalkableArea < 0 || scaleY < 0.0001f)
+            throw new InvalidOperationException("SILENCE: Cannot configure obstacle NavMesh modifier volume.");
+
+        var volume = obstacle.gameObject.AddComponent<NavMeshModifierVolume>();
+        volume.area = notWalkableArea;
+        volume.center = obstacle.center;
+        volume.size = obstacle.size + new Vector3(0f, 0.2f / scaleY, 0f);
     }
 
     private static GameObject CreateStaticObstacleBlock(string name, Vector3 position,
@@ -734,6 +757,7 @@ public static class SilencePrototypeBootstrap
         obstacle.shape = NavMeshObstacleShape.Box;
         obstacle.size = Vector3.one;
         obstacle.carving = true;
+        AddNotWalkableNavMeshModifierVolume(obstacle);
         return block;
     }
 
@@ -1031,6 +1055,9 @@ public static class SilencePrototypeBootstrap
             player.GetComponent<SilencePrototypeInteraction>() == null)
             throw new System.InvalidOperationException(
                 "Player sensor or interaction system is missing.");
+        if (player.GetComponent<SilencePrototypeSensor>().CanUseSensor)
+            throw new System.InvalidOperationException(
+                "Sensor became available before gameplay started.");
 
         if (Object.FindObjectsByType<SilencePrototypeInteractable>(FindObjectsSortMode.None).Length != 2)
             throw new System.InvalidOperationException(
@@ -1156,6 +1183,7 @@ public static class SilencePrototypeBootstrap
         doorObstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
         doorObstacle.size = Vector3.one;
         doorObstacle.carving = true;
+        AddNotWalkableNavMeshModifierVolume(doorObstacle);
         var exitStatusLight = CreateVisualBlock("Exit status light", new Vector3(0f, floorY + 3.65f, -8.5f),
             new Vector3(0.42f, 0.12f, 0.18f), indicatorMaterial, root);
 
@@ -1205,6 +1233,7 @@ public static class SilencePrototypeBootstrap
         powerCabinetObstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
         powerCabinetObstacle.size = Vector3.one;
         powerCabinetObstacle.carving = true;
+        AddNotWalkableNavMeshModifierVolume(powerCabinetObstacle);
         CreateVisualBlock("Power Panel Indicator", powerZone.transform.position + new Vector3(0f, 0.36f, 0.55f),
             new Vector3(0.24f, 0.18f, 0.08f), lightMaterial, powerZone.transform);
     }

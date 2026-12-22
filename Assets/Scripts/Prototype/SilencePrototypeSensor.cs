@@ -27,7 +27,8 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
     public bool IsCharging => activeStation != null;
     public float RechargeProgress => Mathf.Clamp01(stationProgress);
     public string CurrentStatusMessage => Time.time < messageUntil ? statusMessage : "";
-    public bool CanUseSensor => CurrentFloor != 4 && charges > 0 && activeStation == null &&
+    public bool CanUseSensor => SilencePrototypeGameState.IsPlaying && CurrentFloor != 4 &&
+                                charges > 0 && activeStation == null &&
                                 !IsActive && Time.time >= nextActivationAt;
     private int CurrentFloor => playerController != null ? playerController.CurrentFloorIndex : 1;
 
@@ -73,7 +74,8 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
 
     public void EnterRechargeStation(SilencePrototypeRechargeStation station)
     {
-        if (station == null || charges >= MaxCharges || activeStation != null) return;
+        if (!SilencePrototypeGameState.IsPlaying || station == null ||
+            charges >= MaxCharges || activeStation != null) return;
         activeStation = station;
         stationProgress = 0f;
         ShowMessage("충전 구역 진입 · 머무르면 1초마다 1칸 충전", 2.5f);
@@ -92,6 +94,7 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
 
     private void ActivateSensor()
     {
+        if (!SilencePrototypeGameState.IsPlaying) return;
         if (CurrentFloor == 4)
         {
             ShowMessage("전파가 차단된 지하 설비구역에서는 감지기를 사용할 수 없습니다.", 2.5f);
@@ -131,7 +134,8 @@ public sealed class SilencePrototypeSensor : MonoBehaviour
         GUI.Box(new Rect(margin, margin, 220f, 58f),
             "SILENCE  |  " + floorLabel + "  |  감지기 " + charges + "/" + MaxCharges);
 
-        bool canUse = CurrentFloor != 4 && charges > 0 && activeStation == null &&
+        bool canUse = SilencePrototypeGameState.IsPlaying && CurrentFloor != 4 &&
+                      charges > 0 && activeStation == null &&
                       !IsActive && Time.time >= nextActivationAt;
         GUI.enabled = canUse;
         string sensorLabel = IsActive ? "탐지 중..." : CurrentFloor == 4 ? "감지기 사용 불가" : "감지기 사용 (E)";

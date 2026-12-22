@@ -36,8 +36,17 @@ public sealed class SilencePrototypePlayerController : MonoBehaviour
     public bool MobileRunEnabled => mobileRunEnabled;
     public int CurrentFloorIndex => Mathf.Clamp(Mathf.RoundToInt(transform.position.y / 4.2f), 0, 4);
 
-    public void SetMobileRun(bool enabled) => mobileRunEnabled = enabled;
-    public void ToggleMobileRun() => mobileRunEnabled = !mobileRunEnabled;
+    public void SetMobileRun(bool enabled)
+    {
+        if (enabled && !SilencePrototypeGameState.IsPlaying) return;
+        mobileRunEnabled = enabled;
+    }
+
+    public void ToggleMobileRun()
+    {
+        if (!SilencePrototypeGameState.IsPlaying) return;
+        mobileRunEnabled = !mobileRunEnabled;
+    }
 
     private void Awake()
     {

@@ -343,10 +343,14 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         // fully constructed. Keep the obsolete in-HUD start overlay disabled.
         if (startPanel.gameObject.activeSelf)
             startPanel.gameObject.SetActive(false);
+        bool gameplayActive = SilencePrototypeGameState.HasStarted &&
+                              !SilencePrototypeGameState.IsOver;
         pausePanel.gameObject.SetActive(SilencePrototypeGameState.IsPaused);
-        actionPanel.gameObject.SetActive(Application.isMobilePlatform || sensor.IsCharging);
+        actionPanel.gameObject.SetActive(gameplayActive &&
+            (Application.isMobilePlatform || sensor.IsCharging));
         pauseButton.gameObject.SetActive(Application.isMobilePlatform &&
-            SilencePrototypeGameState.HasStarted && !SilencePrototypeGameState.IsOver);
+            gameplayActive && !SilencePrototypeGameState.IsPaused);
+        pauseButton.interactable = SilencePrototypeGameState.IsPlaying;
         objectiveText.text = SilencePrototypeObjectives.CurrentObjective;
 
         bool canInteract = interaction != null && interaction.CanInteract;
@@ -373,6 +377,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
 
         bool active = sensor.IsActive;
         sensorButton.interactable = sensor.CanUseSensor;
+        runButton.interactable = SilencePrototypeGameState.IsPlaying;
         sensorButtonText.text = active ? "탐지 중..." : sensor.Charges <= 0 ? "배터리 부족" : floor == 4 ? "B3 사용 불가" : "감지기 사용";
         runButtonText.text = player.MobileRunEnabled ? "달리기: 켜짐" : "달리기: 꺼짐";
 
