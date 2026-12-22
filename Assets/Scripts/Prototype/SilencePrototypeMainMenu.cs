@@ -234,6 +234,7 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
         try
         {
             SilencePrototypeBootstrap.ValidatePhysicalRampClearance();
+            SilencePrototypeBootstrap.ValidatePhysicalFloorConnectivity();
             SilencePrototypeBootstrap.ValidateRuntimeNavigation();
             SilencePrototypeBootstrap.ValidateGameplayReady(root, player, monster);
             root.AddComponent<SilencePrototypeNavDiagnostics>();
