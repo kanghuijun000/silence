@@ -453,10 +453,10 @@ public static class SilencePrototypeBootstrap
                 BuildWardBed(new Vector3(6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
                 BuildWardBed(new Vector3(-6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
                 // The south-west position is the stairwell opening on 1F.
-                // Keep its bed on the solid south landing instead of floating
-                // it over the ramp and leaving an orphaned carving obstacle.
+                // Move that bed to the solid west ward so it neither floats
+                // above the ramp nor blocks the narrow south landing route.
                 Vector3 southWestBedPosition = floor == 1
-                    ? new Vector3(-6.7f, y, -10f)
+                    ? new Vector3(-9.5f, y, -3f)
                     : new Vector3(-6.7f, y, -8.1f);
                 BuildWardBed(southWestBedPosition, 0f, metal, mattress, sheet, root);
                 BuildWardBed(new Vector3(6.7f, y, -8.1f), 180f, metal, mattress, sheet, root);
