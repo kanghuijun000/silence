@@ -64,6 +64,7 @@ public static class SilencePrototypeBootstrap
         ValidatePhysicalFloorConnectivity();
         ValidateFloorConnectivity();
         ValidateObjectiveConnectivity();
+        ValidateRechargeStationNavigation();
     }
 
     private static void ValidatePhysicalFloorConnectivity()
@@ -876,6 +877,27 @@ public static class SilencePrototypeBootstrap
         }
     }
 
+    public static void ValidateRechargeStationNavigation()
+    {
+        var rechargeStations = Object.FindObjectsByType<SilencePrototypeRechargeStation>(
+            FindObjectsSortMode.None);
+        if (rechargeStations.Length != 5)
+            throw new System.InvalidOperationException(
+                "The five detector recharge stations were not all created.");
+
+        foreach (var station in rechargeStations)
+        {
+            if (station == null ||
+                !NavMesh.SamplePosition(station.transform.position, out NavMeshHit stationNavPosition,
+                    0.24f, NavMesh.AllAreas))
+                throw new System.InvalidOperationException(
+                    "A detector recharge station is not on a walkable floor: " +
+                    (station != null ? station.name : "<null>") + ".");
+        }
+
+        Debug.Log("[SILENCE STATION TEST] All five recharge stations are positioned on walkable NavMesh.");
+    }
+
     public static void ValidateGameplayReady(GameObject root, GameObject player, GameObject monster)
     {
         if (root == null)
@@ -967,21 +989,7 @@ public static class SilencePrototypeBootstrap
             throw new System.InvalidOperationException(
                 "The access-card and power-panel interaction objects were not both created.");
 
-        var rechargeStations = Object.FindObjectsByType<SilencePrototypeRechargeStation>(
-            FindObjectsSortMode.None);
-        if (rechargeStations.Length != 5)
-            throw new System.InvalidOperationException(
-                "The five detector recharge stations were not all created.");
-
-        foreach (var station in rechargeStations)
-        {
-            if (station == null ||
-                !NavMesh.SamplePosition(station.transform.position, out NavMeshHit stationNavPosition,
-                    0.24f, NavMesh.AllAreas))
-                throw new System.InvalidOperationException(
-                    "A detector recharge station is not on a walkable floor: " +
-                    (station != null ? station.name : "<null>") + ".");
-        }
+        ValidateRechargeStationNavigation();
 
         if (Object.FindFirstObjectByType<SilencePrototypeApplicationLifecycle>() == null)
             throw new System.InvalidOperationException(
