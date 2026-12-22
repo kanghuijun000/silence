@@ -72,18 +72,29 @@ public static class SilencePrototypeBootstrap
         var linkObject = new GameObject(linkName);
         linkObject.transform.SetParent(parent, false);
         var link = linkObject.AddComponent<NavMeshLink>();
-        link.enabled = false;
+
+        // NavMeshLink property setters rebuild its internal link immediately.
+        // Keep the component enabled while configuring it so each setter
+        // replaces the previous instance; disabling/re-enabling here can leave
+        // an orphaned duplicate link in the navigation system.
         link.agentTypeID = surface.agentTypeID;
         link.startPoint = linkObject.transform.InverseTransformPoint(startHit.position);
         link.endPoint = linkObject.transform.InverseTransformPoint(endHit.position);
         link.width = 2.4f;
         link.bidirectional = true;
-        link.costModifier = -1;
-        link.enabled = true;
-        link.UpdateLink();
+        link.costModifier = -1f;
+        link.activated = true;
+
+        var linkPath = new NavMeshPath();
+        bool linkReachable = NavMesh.CalculatePath(startHit.position, endHit.position,
+            NavMesh.AllAreas, linkPath) && linkPath.status == NavMeshPathStatus.PathComplete;
+        if (!linkReachable)
+            throw new System.InvalidOperationException(
+                "[SILENCE NAV LINK] " + linkName + " was created but its endpoints are not connected. Path: " +
+                linkPath.status);
 
         Debug.Log("[SILENCE NAV LINK] " + linkName + " connected: " +
-            startHit.position + " -> " + endHit.position);
+            startHit.position + " -> " + endHit.position + " (" + linkPath.corners.Length + " corners).");
     }
 
 
