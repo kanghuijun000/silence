@@ -408,7 +408,7 @@ public static class SilencePrototypeBootstrap
                     new Vector3(0.06f, 1.15f, 2.6f), glass, root);
                 CreateStaticObstacleBlock("Medical supply cabinet", new Vector3(9.8f, y + 0.95f, 2.4f),
                     new Vector3(0.75f, 1.9f, 0.55f), wallAccent, root);
-                CreateStaticObstacleBlock("Nurses station counter", new Vector3(8.0f, y + 0.62f, -1.8f),
+                CreateStaticObstacleBlock("Nurses station counter", new Vector3(8.0f, y + 0.525f, -1.8f),
                     new Vector3(3.1f, 1.05f, 1.0f), tile, root);
                 CreateVisualBlock("Nurses station monitor", new Vector3(8.0f, y + 1.45f, -1.65f),
                     new Vector3(0.72f, 0.58f, 0.12f), metal, root);
@@ -1032,7 +1032,7 @@ public static class SilencePrototypeBootstrap
         CreateVisualBlock("Exit frame header", new Vector3(0f, floorY + 3.28f, -8.5f),
             new Vector3(3.0f, 0.28f, 0.55f), frameMaterial, root);
 
-        var door = CreateBlock("B3 Exit Door", new Vector3(0f, floorY + 1.55f, -8.5f),
+        var door = CreateBlock("B3 Exit Door", new Vector3(0f, floorY + 1.525f, -8.5f),
             new Vector3(2.45f, 3.05f, 0.22f), lockedDoorMaterial, root);
         var doorObstacle = door.AddComponent<UnityEngine.AI.NavMeshObstacle>();
         doorObstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
@@ -1077,7 +1077,7 @@ public static class SilencePrototypeBootstrap
         var powerInteractable = powerZone.AddComponent<SilencePrototypeInteractable>();
         powerInteractable.Configure(SilencePrototypeInteractable.InteractionType.PowerPanel);
         var powerCabinet = CreateVisualBlock("Power Control Cabinet",
-            powerZone.transform.position + new Vector3(0f, -0.05f, 0.75f),
+            powerZone.transform.position + new Vector3(0f, -0.15f, 0.75f),
             new Vector3(1.05f, 1.55f, 0.34f), panelMaterial, powerZone.transform);
         powerCabinet.AddComponent<BoxCollider>();
         var powerCabinetObstacle = powerCabinet.AddComponent<UnityEngine.AI.NavMeshObstacle>();
