@@ -63,10 +63,9 @@ public static class SilencePrototypeBootstrap
         if (surface.navMeshData == null)
             throw new System.InvalidOperationException("Editor smoke test could not bake NavMesh data.");
 
-        // BuildNavMesh creates the data asset but the smoke-test path must
-        // register it with the NavMesh world before SamplePosition/CalculatePath
-        // can query it. Match CompleteRuntimeNavigation's runtime sequence.
-        surface.AddData();
+        // BuildNavMesh registers the generated data when this surface belongs
+        // to a regular loaded scene. The smoke test therefore uses an additive
+        // scene rather than a Preview Scene (where AI Navigation skips AddData).
         CreateRampNavigationLinks(surface);
         ValidatePhysicalFloorConnectivity();
         ValidateFloorConnectivity();
