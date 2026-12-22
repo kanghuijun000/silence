@@ -178,11 +178,12 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          unityVersion: 6000.7.0f1
+          unityVersion: 6000.7.1f1
           targetPlatform: ${{ matrix.targetPlatform }}
           buildName: SILENCE
           buildsPath: builds
           dockerShmSize: 2g
+          containerRegistryImageVersion: 4.0.0
           allowDirtyBuild: true
 
       - name: Require successful Unity preflight
@@ -195,7 +196,7 @@ jobs:
             exit 1
           }
           grep -Fxq "target=${{ matrix.targetPlatform }}" "$marker"
-          grep -Fxq "unity=6000.7.0f1" "$marker"
+          grep -Fxq "unity=6000.7.1f1" "$marker"
           grep -Fxq "startupScene=validated" "$marker"
           echo "Unity preflight marker verified: $marker"
 
