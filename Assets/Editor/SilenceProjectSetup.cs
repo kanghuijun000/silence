@@ -80,16 +80,13 @@ public static class SilenceProjectSetup
 
     private static void ValidateProceduralNavigation()
     {
-        // CI may start with an unsaved Untitled scene. Use a regular additive
-        // scene so NavMeshSurface can register its baked data with the NavMesh
-        // world; AI Navigation intentionally skips AddData for Preview Scenes.
-        // Keep the user's original active scene untouched throughout the test.
-        Scene originalActiveScene = SceneManager.GetActiveScene();
-        Scene smokeScene = EditorSceneManager.NewScene(
-            NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-        if (originalActiveScene.IsValid() && originalActiveScene.isLoaded)
-            SceneManager.SetActiveScene(originalActiveScene);
+        // Use an isolated Preview Scene so this build preflight never replaces
+        // or requires saving the user's currently open scene. NavMesh data is
+        // registered explicitly by the smoke-test entry point because AI
+        // Navigation intentionally skips AddData for Preview Scene objects.
+        Scene smokeScene = EditorSceneManager.NewPreviewScene();
         GameObject root = null;
+        UnityEngine.AI.NavMeshDataInstance smokeTestNavMesh = default;
 
         try
         {
@@ -100,7 +97,7 @@ public static class SilenceProjectSetup
             SilencePrototypeBootstrap.BuildObjectiveObjects(root.transform);
             SilencePrototypeBootstrap.BuildExit(root.transform);
             SilencePrototypeBootstrap.ValidatePhysicalRampClearance();
-            SilencePrototypeBootstrap.BuildNavigationForEditorSmokeTest(root.transform);
+            smokeTestNavMesh = SilencePrototypeBootstrap.BuildNavigationForEditorSmokeTest(root.transform);
 
             // Recharge stations are trigger volumes. Create them after the bake
             // so their own colliders cannot mask a missing floor under a station.
@@ -130,11 +127,11 @@ public static class SilenceProjectSetup
             SilencePrototypeObjectives.Reset();
             SilencePrototypeGameState.Reset();
 
-            if (originalActiveScene.IsValid() && originalActiveScene.isLoaded)
-                SceneManager.SetActiveScene(originalActiveScene);
+            if (smokeTestNavMesh.valid)
+                smokeTestNavMesh.Remove();
 
-            if (smokeScene.IsValid() && smokeScene.isLoaded)
-                EditorSceneManager.CloseScene(smokeScene, true);
+            if (smokeScene.IsValid())
+                EditorSceneManager.ClosePreviewScene(smokeScene);
         }
     }
 
