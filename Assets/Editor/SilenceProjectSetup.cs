@@ -96,9 +96,15 @@ public static class SilenceProjectSetup
             SilencePrototypeBootstrap.BuildObjectiveObjects(root.transform);
             SilencePrototypeBootstrap.BuildExit(root.transform);
             SilencePrototypeBootstrap.BuildRechargeStations(root.transform);
+            SilencePrototypeBootstrap.ValidatePhysicalRampClearance();
             SilencePrototypeBootstrap.BuildNavigationForEditorSmokeTest(root.transform);
 
-            Debug.Log("[SILENCE BUILD PREFLIGHT] Procedural ramp geometry, physical NavMesh connectivity, fallback links and objective routes passed.");
+            GameObject player = SilencePrototypeBootstrap.BuildPlayer(root.transform);
+            GameObject monster = SilencePrototypeBootstrap.BuildMonster(root.transform, player.transform);
+            SilencePrototypeBootstrap.ValidatePlayerMonsterNavigation(player, monster);
+            SilencePrototypeBootstrap.ValidatePhysicalRampClearance();
+
+            Debug.Log("[SILENCE BUILD PREFLIGHT] Full environment, physical ramps, objective routes, recharge stations and player-to-monster path passed.");
         }
         catch (System.Exception exception)
         {
