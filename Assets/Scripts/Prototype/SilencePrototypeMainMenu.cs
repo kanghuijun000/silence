@@ -81,9 +81,13 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
         retryButton.gameObject.SetActive(false);
         statusText.text = "게임 환경을 준비하고 있습니다...";
 
+        // Reset state before requesting pointer lock. Reset releases the cursor,
+        // so it must never run after this user-gesture-bound WebGL request.
+        SilencePrototypeGameState.Reset();
+        SilencePrototypeObjectives.Reset();
+
         // WebGL browsers require pointer-lock requests to originate directly
-        // from a user gesture. Do this in the actual Start button callback,
-        // not after the asynchronous world-build coroutine has yielded.
+        // from a user gesture. Keep this request in the actual Start button callback.
         SilencePrototypeGameState.RequestCursorLockFromUserGesture();
         StartCoroutine(BuildGameRoutine());
     }
@@ -99,8 +103,6 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
         try
         {
-            SilencePrototypeGameState.Reset();
-            SilencePrototypeObjectives.Reset();
             SilencePrototypeBootstrap.ConfigurePlatformRuntime();
             root = SilencePrototypeBootstrap.CreateRuntimeRoot();
             SilencePrototypeBootstrap.BuildAtrium(root.transform);
@@ -214,6 +216,7 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
         if (runtimeRoot != null)
             Destroy(runtimeRoot);
 
+        SilencePrototypeGameState.ReleaseCursor();
         isBuilding = false;
         startButton.gameObject.SetActive(false);
         retryButton.gameObject.SetActive(true);
