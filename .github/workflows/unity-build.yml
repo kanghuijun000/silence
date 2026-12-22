@@ -158,8 +158,10 @@ jobs:
       - name: Cache CC0 environment models
         uses: actions/cache@v4
         with:
-          path: Assets/Resources/Silence
-          key: silence-cc0-glb-v1-${{ runner.os }}
+          path: |
+            Assets/Resources/Silence/Environment
+            Assets/Resources/Silence/Props
+          key: silence-cc0-glb-v2-${{ runner.os }}
 
       - name: Download CC0 environment models
         run: bash Tools/download-cc0-assets.sh
@@ -176,10 +178,11 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          unityVersion: 6000.0.33f1
+          unityVersion: 6000.7.0f1
           targetPlatform: ${{ matrix.targetPlatform }}
           buildName: SILENCE
           buildsPath: builds
+          dockerShmSize: 2g
           allowDirtyBuild: true
 
       - name: Require successful Unity preflight
@@ -192,7 +195,7 @@ jobs:
             exit 1
           }
           grep -Fxq "target=${{ matrix.targetPlatform }}" "$marker"
-          grep -Fxq "unity=6000.0.33f1" "$marker"
+          grep -Fxq "unity=6000.7.0f1" "$marker"
           grep -Fxq "startupScene=validated" "$marker"
           echo "Unity preflight marker verified: $marker"
 

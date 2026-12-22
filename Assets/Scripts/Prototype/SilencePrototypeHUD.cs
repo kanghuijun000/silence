@@ -186,7 +186,7 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
 
         actionPanel = CreatePanel(safeAreaRoot, "Action Panel",
             new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-            new Vector2(300f, 190f), new Vector2(-28f, 28f),
+            new Vector2(300f, 240f), new Vector2(-28f, 28f),
             new Color(0.015f, 0.025f, 0.032f, 0.82f));
 
         sensorButton = CreateButton(actionPanel, "Detector Button", "감지기 사용",
@@ -200,10 +200,10 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
         runButton.onClick.AddListener(() => player?.ToggleMobileRun());
 
         chargeText = CreateText(actionPanel, "", 18, FontStyle.Normal, TextAnchor.MiddleCenter,
-            new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(10f, 95f),
+            new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(10f, 126f),
             new Vector2(-20f, 20f), new Color(0.68f, 0.84f, 0.84f, 1f));
         chargeFill = CreateBar(actionPanel, "Charge Bar",
-            new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(12f, 70f),
+            new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(12f, 104f),
             new Vector2(-24f, 7f), new Color(0.35f, 0.75f, 0.8f, 1f));
 
         if (!Application.isMobilePlatform)

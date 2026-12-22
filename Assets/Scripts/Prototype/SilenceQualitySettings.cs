@@ -69,7 +69,7 @@ public sealed class SilenceQualitySettings : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
 
         var open = CreateButton(canvas.transform, "설정  ⚙",
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -34f),
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -92f),
             new Vector2(150f, 48f), new Color(0.06f, 0.10f, 0.12f, 0.9f));
         open.onClick.AddListener(() => panel.SetActive(true));
 

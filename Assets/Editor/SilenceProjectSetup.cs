@@ -54,7 +54,7 @@ public static class SilenceProjectSetup
         if (!sceneEnabled)
             throw new BuildFailedException("SILENCE: The startup scene is not enabled in Build Settings.");
 
-        if (PlayerSettings.GetScriptingBackend(BuildTargetGroup.Android) != ScriptingImplementation.IL2CPP)
+        if (PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android) != ScriptingImplementation.IL2CPP)
             throw new BuildFailedException("SILENCE: Android must use IL2CPP.");
         if ((PlayerSettings.Android.targetArchitectures & AndroidArchitecture.ARM64) == 0)
             throw new BuildFailedException("SILENCE: Android ARM64 architecture is not enabled.");
@@ -80,19 +80,16 @@ public static class SilenceProjectSetup
 
     private static void ValidateProceduralNavigation()
     {
-        Scene originalActiveScene = SceneManager.GetActiveScene();
-        // CI can start with Unity's unsaved Untitled scene. NewScene(Additive)
-        // rejects that editor state, so use a dedicated preview scene that
-        // does not require saving or replacing the user's open scene.
+        // CI may start with an unsaved Untitled scene. A preview scene can be
+        // created without replacing it, but Unity does not allow preview scenes
+        // to become the active scene. Move only the temporary smoke-test root.
         Scene smokeScene = EditorSceneManager.NewPreviewScene();
         GameObject root = null;
 
         try
         {
-            if (!SceneManager.SetActiveScene(smokeScene))
-                throw new BuildFailedException("SILENCE: Could not activate the temporary NavMesh smoke-test scene.");
-
             root = SilencePrototypeBootstrap.CreateRuntimeRoot();
+            SceneManager.MoveGameObjectToScene(root, smokeScene);
             SilencePrototypeBootstrap.BuildAtrium(root.transform);
             SilencePrototypeBootstrap.BuildHospitalDressing(root.transform);
             SilencePrototypeBootstrap.BuildObjectiveObjects(root.transform);
@@ -127,9 +124,6 @@ public static class SilenceProjectSetup
             // clear it so an Editor build cannot contaminate a later Play Mode run.
             SilencePrototypeObjectives.Reset();
             SilencePrototypeGameState.Reset();
-
-            if (originalActiveScene.IsValid() && originalActiveScene.isLoaded)
-                SceneManager.SetActiveScene(originalActiveScene);
 
             if (smokeScene.IsValid())
                 EditorSceneManager.ClosePreviewScene(smokeScene);
@@ -308,7 +302,7 @@ public static class SilenceProjectSetup
         PlayerSettings.allowedAutorotateToLandscapeRight = false;
 
         // Android distribution: use IL2CPP and ship both common ARM ABIs.
-        PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;

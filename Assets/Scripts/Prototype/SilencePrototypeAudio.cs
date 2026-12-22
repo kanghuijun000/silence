@@ -22,6 +22,7 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
     private AudioClip monsterClip;
     private AudioClip monsterWalkClip;
     private AudioClip monsterRunClip;
+    private float targetAmbienceVolume = 0.12f;
 
     public static void Initialize(Transform parent)
     {
@@ -105,12 +106,18 @@ public sealed class SilencePrototypeAudio : MonoBehaviour
         if (Instance.monsterSource != null) Instance.monsterSource.mute = paused;
     }
 
+    private void Update()
+    {
+        if (ambienceSource != null)
+            ambienceSource.volume = Mathf.MoveTowards(
+                ambienceSource.volume, targetAmbienceVolume, Time.deltaTime * 0.04f);
+    }
+
     public static void SetFloor(int floor)
     {
         if (Instance == null || Instance.ambienceSource == null) return;
-        float target = floor == 2 ? 0.17f : floor == 3 ? 0.2f : floor == 4 ? 0.15f : 0.12f;
-        Instance.ambienceSource.volume = Mathf.MoveTowards(
-            Instance.ambienceSource.volume, target, Time.deltaTime * 0.04f);
+        Instance.targetAmbienceVolume =
+            floor == 2 ? 0.17f : floor == 3 ? 0.2f : floor == 4 ? 0.15f : 0.12f;
     }
 
     public static void PlayFootstep(bool running, bool flooded)
