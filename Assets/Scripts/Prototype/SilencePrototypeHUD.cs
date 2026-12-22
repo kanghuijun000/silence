@@ -70,9 +70,8 @@ public sealed class SilencePrototypeHUD : MonoBehaviour
             : null;
         if (!built) BuildUI();
 
-        // The title menu owns the only start confirmation. The HUD's legacy
-        // start panel must never become a second gate after world creation.
-        SilencePrototypeGameState.StartGame();
+        // The title menu is the sole owner of the game-state transition.
+        // HUD initialization must never start gameplay as a side effect.
         if (startPanel != null)
             startPanel.gameObject.SetActive(false);
     }
