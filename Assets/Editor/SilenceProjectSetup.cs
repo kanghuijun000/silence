@@ -81,8 +81,10 @@ public static class SilenceProjectSetup
     private static void ValidateProceduralNavigation()
     {
         Scene originalActiveScene = SceneManager.GetActiveScene();
-        Scene smokeScene = EditorSceneManager.NewScene(
-            NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+        // CI can start with Unity's unsaved Untitled scene. NewScene(Additive)
+        // rejects that editor state, so use a dedicated preview scene that
+        // does not require saving or replacing the user's open scene.
+        Scene smokeScene = EditorSceneManager.NewPreviewScene();
         GameObject root = null;
 
         try
@@ -129,8 +131,8 @@ public static class SilenceProjectSetup
             if (originalActiveScene.IsValid() && originalActiveScene.isLoaded)
                 SceneManager.SetActiveScene(originalActiveScene);
 
-            if (smokeScene.IsValid() && smokeScene.isLoaded)
-                EditorSceneManager.CloseScene(smokeScene, true);
+            if (smokeScene.IsValid())
+                EditorSceneManager.ClosePreviewScene(smokeScene);
         }
     }
 
