@@ -58,7 +58,7 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     {
         // The previous south-west patrol point sat inside the 1F stairwell
         // opening. Keep the route on the solid west ward floor instead.
-        new Vector3(-10f, 4.2f, 0f),
+        new Vector3(-10f, 4.2f, 2f),
         new Vector3(8f, 8.4f, -8f),
         new Vector3(8f, 12.6f, 8f),
         new Vector3(-8f, 16.8f, 8f),
@@ -94,8 +94,12 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
 
     public void ValidatePatrolRoutes()
     {
+        // Awake is deferred for ordinary MonoBehaviours in Edit Mode, so
+        // resolve the component here as well as in the runtime initialization.
         if (agent == null)
-            throw new System.InvalidOperationException("Monster patrol validation has no NavMeshAgent.");
+            agent = GetComponent<NavMeshAgent>();
+        if (agent == null || !agent.enabled)
+            throw new System.InvalidOperationException("Monster patrol validation has no enabled NavMeshAgent.");
 
         if (!NavMesh.SamplePosition(transform.position, out NavMeshHit spawn,
             1.5f, agent.areaMask))
