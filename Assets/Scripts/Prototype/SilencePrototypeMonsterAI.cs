@@ -59,10 +59,10 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         // The previous south-west patrol point sat inside the 1F stairwell
         // opening. Keep the route on the solid west ward floor instead.
         new Vector3(-10f, 4.2f, 2f),
-        new Vector3(8f, 8.4f, -8f),
-        new Vector3(8f, 12.6f, 8f),
+        new Vector3(9f, 8.4f, -8f),
+        new Vector3(9f, 12.6f, 8f),
         new Vector3(-8f, 16.8f, 8f),
-        new Vector3(-8f, 0f, -8f)
+        new Vector3(-9f, 0f, -8f)
     };
 
     private static readonly Vector3[] SearchOffsets =
