@@ -39,7 +39,51 @@ public static class SilencePrototypeBootstrap
             throw new System.InvalidOperationException("NavMesh 데이터가 생성되지 않았습니다.");
 
         surface.AddData();
+        CreateRampNavigationLinks(surface);
         ValidateFloorConnectivity();
+    }
+
+    private static void CreateRampNavigationLinks(NavMeshSurface surface)
+    {
+        // The procedural ramps are physical geometry, but voxelization can still
+        // split their landing polygons on some devices. Explicit bidirectional
+        // links keep the monster's route continuous without disabling validation.
+        Transform linkParent = surface.transform;
+        AddRampNavigationLink(surface, linkParent, "NavLink 2F to 1F",
+            new Vector3(-10.0f, 0.1f, -7.0f), new Vector3(-2.0f, 4.3f, -7.0f));
+        AddRampNavigationLink(surface, linkParent, "NavLink 1F to B1",
+            new Vector3(-2.0f, 4.3f, -7.0f), new Vector3(-10.0f, 8.5f, -7.0f));
+        AddRampNavigationLink(surface, linkParent, "NavLink B1 to B2",
+            new Vector3(-10.0f, 8.5f, -7.0f), new Vector3(-2.0f, 12.7f, -7.0f));
+        AddRampNavigationLink(surface, linkParent, "NavLink B2 to B3",
+            new Vector3(-2.0f, 12.7f, -7.0f), new Vector3(-10.0f, 16.9f, -7.0f));
+    }
+
+    private static void AddRampNavigationLink(NavMeshSurface surface, Transform parent,
+        string linkName, Vector3 startProbe, Vector3 endProbe)
+    {
+        if (!NavMesh.SamplePosition(startProbe, out NavMeshHit startHit, 1.5f, NavMesh.AllAreas))
+            throw new System.InvalidOperationException(
+                "[SILENCE NAV LINK] Could not find NavMesh at " + linkName + " start: " + startProbe);
+        if (!NavMesh.SamplePosition(endProbe, out NavMeshHit endHit, 1.5f, NavMesh.AllAreas))
+            throw new System.InvalidOperationException(
+                "[SILENCE NAV LINK] Could not find NavMesh at " + linkName + " end: " + endProbe);
+
+        var linkObject = new GameObject(linkName);
+        linkObject.transform.SetParent(parent, false);
+        var link = linkObject.AddComponent<NavMeshLink>();
+        link.enabled = false;
+        link.agentTypeID = surface.agentTypeID;
+        link.startPoint = linkObject.transform.InverseTransformPoint(startHit.position);
+        link.endPoint = linkObject.transform.InverseTransformPoint(endHit.position);
+        link.width = 2.4f;
+        link.bidirectional = true;
+        link.costModifier = -1;
+        link.enabled = true;
+        link.UpdateLink();
+
+        Debug.Log("[SILENCE NAV LINK] " + linkName + " connected: " +
+            startHit.position + " -> " + endHit.position);
     }
 
 
@@ -106,10 +150,13 @@ public static class SilencePrototypeBootstrap
 
         // Continuous walkable ramp collision. Decorative treads align flush
         // with the ramp surface and are excluded from the NavMesh bake.
-        BuildRamp(new Vector3(-6.5f, 2.0f, -7.0f), 8.5f, 4.2f, 2.8f, concrete, dark, rail, root);
-        BuildRamp(new Vector3(-6.5f, 6.2f, -7.0f), -8.5f, 4.2f, 2.8f, concrete, dark, rail, root);
-        BuildRamp(new Vector3(-6.5f, 10.4f, -7.0f), 8.5f, 4.2f, 2.8f, concrete, dark, rail, root);
-        BuildRamp(new Vector3(-6.5f, 14.6f, -7.0f), -8.5f, 4.2f, 2.8f, concrete, dark, rail, root);
+        // Keep the ramp ends flush with both floor surfaces and overlap each
+        // landing enough for the voxelized NavMesh bake to form continuous polygons.
+        // The wider, shallower run also gives the player a reliable physical route.
+        BuildRamp(new Vector3(-6.0f, 1.94f, -7.0f), 9.3f, 4.2f, 3.2f, concrete, dark, rail, root);
+        BuildRamp(new Vector3(-6.0f, 6.14f, -7.0f), -9.3f, 4.2f, 3.2f, concrete, dark, rail, root);
+        BuildRamp(new Vector3(-6.0f, 10.34f, -7.0f), 9.3f, 4.2f, 3.2f, concrete, dark, rail, root);
+        BuildRamp(new Vector3(-6.0f, 14.54f, -7.0f), -9.3f, 4.2f, 3.2f, concrete, dark, rail, root);
 
         // Simple structural columns help judge scale and sight lines.
         for (int floor = 0; floor < 5; floor++)
