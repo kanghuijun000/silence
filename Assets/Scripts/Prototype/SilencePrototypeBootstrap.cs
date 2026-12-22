@@ -67,7 +67,7 @@ public static class SilencePrototypeBootstrap
         ValidateRechargeStationNavigation();
     }
 
-    private static void ValidatePhysicalFloorConnectivity()
+    public static void ValidatePhysicalFloorConnectivity()
     {
         var links = Object.FindObjectsByType<NavMeshLink>(FindObjectsSortMode.None);
         foreach (var link in links)
