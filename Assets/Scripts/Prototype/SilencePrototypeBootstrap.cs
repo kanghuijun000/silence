@@ -709,17 +709,42 @@ public static class SilencePrototypeBootstrap
             throw new System.InvalidOperationException(
                 "Player spawn and monster spawn are not connected by a complete NavMesh path.");
 
-        if (UnityEngine.EventSystems.EventSystem.current == null ||
-            UnityEngine.EventSystems.EventSystem.current.GetComponent<UnityEngine.EventSystems.BaseInputModule>() == null)
+        var eventSystem = UnityEngine.EventSystems.EventSystem.current;
+        var inputModule = eventSystem != null
+            ? eventSystem.GetComponent<UnityEngine.EventSystems.BaseInputModule>()
+            : null;
+        if (eventSystem == null || !eventSystem.isActiveAndEnabled ||
+            inputModule == null || !inputModule.isActiveAndEnabled)
             throw new System.InvalidOperationException(
-                "UI EventSystem or its input module is missing.");
+                "UI EventSystem or its active input module is missing.");
 
         var hud = root.GetComponent<SilencePrototypeHUD>();
         var hudCanvas = hud != null ? hud.GetComponentInChildren<Canvas>(true) : null;
-        if (hud == null || hudCanvas == null ||
-            hudCanvas.GetComponent<UnityEngine.UI.GraphicRaycaster>() == null)
+        var raycaster = hudCanvas != null
+            ? hudCanvas.GetComponent<UnityEngine.UI.GraphicRaycaster>()
+            : null;
+        if (hud == null || hudCanvas == null || !hudCanvas.isActiveAndEnabled ||
+            raycaster == null || !raycaster.isActiveAndEnabled ||
+            hudCanvas.GetComponentsInChildren<UnityEngine.UI.Button>(true).Length < 3)
             throw new System.InvalidOperationException(
-                "Gameplay HUD or its UI raycaster is missing.");
+                "Gameplay HUD, clickable buttons or its active UI raycaster is missing.");
+
+        if (player.GetComponent<SilencePrototypeSensor>() == null ||
+            player.GetComponent<SilencePrototypeInteraction>() == null)
+            throw new System.InvalidOperationException(
+                "Player sensor or interaction system is missing.");
+
+        if (Object.FindObjectsByType<SilencePrototypeInteractable>(FindObjectsSortMode.None).Length != 2)
+            throw new System.InvalidOperationException(
+                "The access-card and power-panel interaction objects were not both created.");
+
+        if (Object.FindObjectsByType<SilencePrototypeRechargeStation>(FindObjectsSortMode.None).Length != 5)
+            throw new System.InvalidOperationException(
+                "The five detector recharge stations were not all created.");
+
+        if (Object.FindFirstObjectByType<SilencePrototypeApplicationLifecycle>() == null)
+            throw new System.InvalidOperationException(
+                "Application lifecycle pause handling is missing.");
 
         if (SilencePrototypeGameState.HasStarted)
             throw new System.InvalidOperationException(
@@ -1024,7 +1049,16 @@ public sealed class SilencePrototypeNavDiagnostics : MonoBehaviour
 
     private void ValidateNavigation()
     {
-        SilencePrototypeBootstrap.ValidateRuntimeNavigation();
+        try
+        {
+            SilencePrototypeBootstrap.ValidateRuntimeNavigation();
+        }
+        catch (System.Exception exception)
+        {
+            // A diagnostic pass must report a problem without interrupting
+            // the already-running game loop.
+            Debug.LogError("[SILENCE NAV DIAGNOSTICS] " + exception);
+        }
     }
 }
 
