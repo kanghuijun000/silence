@@ -92,6 +92,10 @@ public static class SilenceProjectSetup
 
             root = SilencePrototypeBootstrap.CreateRuntimeRoot();
             SilencePrototypeBootstrap.BuildAtrium(root.transform);
+            SilencePrototypeBootstrap.BuildHospitalDressing(root.transform);
+            SilencePrototypeBootstrap.BuildObjectiveObjects(root.transform);
+            SilencePrototypeBootstrap.BuildExit(root.transform);
+            SilencePrototypeBootstrap.BuildRechargeStations(root.transform);
             SilencePrototypeBootstrap.BuildNavigationForEditorSmokeTest(root.transform);
 
             Debug.Log("[SILENCE BUILD PREFLIGHT] Procedural ramp geometry, physical NavMesh connectivity, fallback links and objective routes passed.");
@@ -106,6 +110,11 @@ public static class SilenceProjectSetup
         {
             if (root != null)
                 Object.DestroyImmediate(root);
+
+            // The smoke test builds objective state in static gameplay systems;
+            // clear it so an Editor build cannot contaminate a later Play Mode run.
+            SilencePrototypeObjectives.Reset();
+            SilencePrototypeGameState.Reset();
 
             if (originalActiveScene.IsValid() && originalActiveScene.isLoaded)
                 SceneManager.SetActiveScene(originalActiveScene);
