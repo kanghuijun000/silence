@@ -890,29 +890,18 @@ public static class SilencePrototypeBootstrap
                 "The five detector recharge stations were not all created.");
 
         Vector3 startPoint = new Vector3(0f, 4.3f, -8.5f);
-        if (!NavMesh.SamplePosition(startPoint, out NavMeshHit startNavPosition,
-            1.5f, NavMesh.AllAreas))
-            throw new System.InvalidOperationException(
-                "The 1F player start point is unavailable while validating recharge stations.");
-
         foreach (var station in rechargeStations)
         {
-            if (station == null ||
-                !NavMesh.SamplePosition(station.transform.position, out NavMeshHit stationNavPosition,
-                    0.24f, NavMesh.AllAreas))
+            if (station == null)
                 throw new System.InvalidOperationException(
-                    "A detector recharge station is not on a walkable floor: " +
-                    (station != null ? station.name : "<null>") + ".");
+                    "A detector recharge station reference is missing.");
 
-            var path = new NavMeshPath();
-            if (!NavMesh.CalculatePath(startNavPosition.position, stationNavPosition.position,
-                NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
-                throw new System.InvalidOperationException(
-                    "A detector recharge station cannot be reached from the 1F start: " +
-                    station.name + ".");
+            // Validate both the active station and every alternate respawn
+            // location, including trigger physics and player reachability.
+            station.ValidateSpawnPositions(startPoint);
         }
 
-        Debug.Log("[SILENCE STATION TEST] All five recharge stations are on walkable NavMesh and reachable from the player start.");
+        Debug.Log("[SILENCE STATION TEST] All five stations and all alternate spawn positions are configured, walkable and reachable.");
     }
 
     public static void ValidatePlayerMonsterNavigation(GameObject player, GameObject monster)
