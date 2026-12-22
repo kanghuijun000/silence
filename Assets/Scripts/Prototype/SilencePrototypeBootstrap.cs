@@ -132,7 +132,31 @@ public static class SilencePrototypeBootstrap
         {
             float y = floor * 4.2f;
             CreateBlock("North floor", new Vector3(0, y - 0.25f, 8.5f), new Vector3(22, 0.5f, 7), concrete, root);
-            CreateBlock("South floor", new Vector3(0, y - 0.25f, -8.5f), new Vector3(22, 0.5f, 7), concrete, root);
+
+            if (floor == 0)
+            {
+                CreateBlock("South floor", new Vector3(0, y - 0.25f, -8.5f),
+                    new Vector3(22, 0.5f, 7), concrete, root);
+            }
+            else
+            {
+                // The switchback stairwell occupies the south-west wing. A
+                // single full-width slab here would become a ceiling over the
+                // ramp and physically seal the route between floors. Split the
+                // upper-floor slab around a real opening while preserving
+                // walkable south, east and west landings around the opening.
+                CreateBlock("South floor south landing", new Vector3(0f, y - 0.25f, -10.35f),
+                    new Vector3(22f, 0.5f, 3.3f), concrete, root);
+                CreateBlock("South floor east landing", new Vector3(5f, y - 0.25f, -7f),
+                    new Vector3(13f, 0.5f, 3.4f), concrete, root);
+                CreateBlock("South floor west landing", new Vector3(-11.25f, y - 0.25f, -7f),
+                    new Vector3(1.5f, 0.5f, 3.4f), concrete, root);
+                CreateBlock("South floor north-west connector", new Vector3(-8f, y - 0.25f, -5.15f),
+                    new Vector3(6f, 0.5f, 0.3f), concrete, root);
+                CreateBlock("South floor north-east connector", new Vector3(8f, y - 0.25f, -5.15f),
+                    new Vector3(6f, 0.5f, 0.3f), concrete, root);
+            }
+
             CreateBlock("East floor", new Vector3(8.5f, y - 0.25f, 0), new Vector3(7, 0.5f, 10), concrete, root);
             CreateBlock("West floor", new Vector3(-8.5f, y - 0.25f, 0), new Vector3(7, 0.5f, 10), concrete, root);
 
@@ -147,7 +171,13 @@ public static class SilencePrototypeBootstrap
                 new Vector3(0.28f, 4.2f, 24f), dark, root);
             foreach (float sx in new[] { -1f, 1f })
             foreach (float sz in new[] { -1f, 1f })
-                CreateBlock("Corner connector", new Vector3(sx * 7.5f, y - 0.25f, sz * 7.5f), new Vector3(6, 0.5f, 6), concrete, root);
+            {
+                // This corner piece would refill the stairwell opening on all
+                // upper floors. The lower floor remains solid as the stair base.
+                if (floor > 0 && sx < 0f && sz < 0f) continue;
+                CreateBlock("Corner connector", new Vector3(sx * 7.5f, y - 0.25f, sz * 7.5f),
+                    new Vector3(6, 0.5f, 6), concrete, root);
+            }
 
             if (floor < 2)
                 BuildWardPartitions(y, dark, root);
@@ -177,6 +207,50 @@ public static class SilencePrototypeBootstrap
             foreach (float z in new[] { -11f, 11f })
                 CreateBlock("Structural column", new Vector3(x, y, z), new Vector3(0.65f, 3.6f, 0.65f), dark, root);
         }
+
+        ValidateRampHeadroom();
+    }
+
+    private static void ValidateRampHeadroom()
+    {
+        // The player is 1.8m tall. Check the physical route itself, not just
+        // NavMesh connectivity, so an upper-floor slab cannot silently seal
+        // the ramp while the monster still receives a navigation link.
+        Physics.SyncTransforms();
+        Vector3[] rampCenters =
+        {
+            new Vector3(-6f, 1.94f, -7f),
+            new Vector3(-6f, 6.14f, -7f),
+            new Vector3(-6f, 10.34f, -7f),
+            new Vector3(-6f, 14.54f, -7f)
+        };
+        float[] rampRuns = { 9.3f, -9.3f, 9.3f, -9.3f };
+
+        for (int rampIndex = 0; rampIndex < rampCenters.Length; rampIndex++)
+        {
+            for (int sample = 1; sample <= 9; sample++)
+            {
+                float t = sample / 10f;
+                Vector3 center = rampCenters[rampIndex];
+                Vector3 probe = new Vector3(
+                    center.x + (t - 0.5f) * rampRuns[rampIndex],
+                    center.y + (t - 0.5f) * 4.2f + 0.2f,
+                    center.z);
+
+                if (Physics.Raycast(probe, Vector3.up, out RaycastHit hit, 1.85f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                    hit.distance < 1.8f)
+                {
+                    throw new System.InvalidOperationException(
+                        "[SILENCE RAMP VALIDATION] Stair " + (rampIndex + 1) +
+                        " has less than 1.8m of player headroom at " + probe +
+                        ". Obstruction: " + hit.collider.name + " (" +
+                        hit.distance.ToString("F2") + "m).");
+                }
+            }
+        }
+
+        Debug.Log("[SILENCE RAMP TEST] All four physical ramps have at least 1.8m headroom.");
     }
 
 
@@ -651,9 +725,10 @@ public static class SilencePrototypeBootstrap
         Vector3[] objectivePoints =
         {
             new Vector3(0f, 12.7f, -9.5f),
-            new Vector3(0f, 8.5f, -8.5f)
+            new Vector3(0f, 8.5f, -8.5f),
+            new Vector3(0f, 16.9f, -7.1f)
         };
-        string[] objectiveNames = { "B2 access card", "B1 power panel" };
+        string[] objectiveNames = { "B2 access card", "B1 power panel", "B3 exit" };
 
         if (!NavMesh.SamplePosition(startPoint, out NavMeshHit start, 2f, NavMesh.AllAreas))
             throw new System.InvalidOperationException(
@@ -745,6 +820,24 @@ public static class SilencePrototypeBootstrap
         if (Camera.main != playerCamera)
             throw new System.InvalidOperationException(
                 "Player camera is not registered as the active MainCamera.");
+
+        var navSurface = root.GetComponent<NavMeshSurface>();
+        if (navSurface == null || navSurface.navMeshData == null)
+            throw new System.InvalidOperationException(
+                "The runtime NavMeshSurface or its baked data is missing.");
+
+        var rampLinks = root.GetComponentsInChildren<NavMeshLink>(true);
+        if (rampLinks.Length != 4)
+            throw new System.InvalidOperationException(
+                "Expected 4 stair NavMeshLinks, found " + rampLinks.Length + ".");
+
+        foreach (var rampLink in rampLinks)
+        {
+            if (rampLink == null || !rampLink.isActiveAndEnabled ||
+                !rampLink.activated || rampLink.agentTypeID != navSurface.agentTypeID)
+                throw new System.InvalidOperationException(
+                    "A stair NavMeshLink is disabled, inactive or uses the wrong agent type.");
+        }
 
         if (!NavMesh.SamplePosition(player.transform.position, out NavMeshHit playerNavPosition,
             1.5f, NavMesh.AllAreas))
