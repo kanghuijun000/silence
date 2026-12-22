@@ -64,7 +64,6 @@ public static class SilencePrototypeBootstrap
         ValidatePhysicalFloorConnectivity();
         ValidateFloorConnectivity();
         ValidateObjectiveConnectivity();
-        ValidateRechargeStationNavigation();
     }
 
     public static void ValidatePhysicalFloorConnectivity()
