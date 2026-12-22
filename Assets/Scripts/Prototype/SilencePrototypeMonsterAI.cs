@@ -56,7 +56,9 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
 
     private static readonly Vector3[] PatrolPoints =
     {
-        new Vector3(-8f, 4.2f, -8f),
+        // The previous south-west patrol point sat inside the 1F stairwell
+        // opening. Keep the route on the solid west ward floor instead.
+        new Vector3(-10f, 4.2f, 0f),
         new Vector3(8f, 8.4f, -8f),
         new Vector3(8f, 12.6f, 8f),
         new Vector3(-8f, 16.8f, 8f),
@@ -89,6 +91,33 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
     public float Excitement { get; private set; }
 
     public void SetTarget(Transform player) => target = player;
+
+    public void ValidatePatrolRoutes()
+    {
+        if (agent == null)
+            throw new System.InvalidOperationException("Monster patrol validation has no NavMeshAgent.");
+
+        if (!NavMesh.SamplePosition(transform.position, out NavMeshHit spawn,
+            1.5f, agent.areaMask))
+            throw new System.InvalidOperationException("Monster spawn is not on a walkable NavMesh floor.");
+
+        for (int i = 0; i < PatrolPoints.Length; i++)
+        {
+            if (!NavMesh.SamplePosition(PatrolPoints[i], out NavMeshHit patrolPosition,
+                0.5f, agent.areaMask))
+                throw new System.InvalidOperationException(
+                    "Monster patrol point " + (i + 1) + " is not on its intended walkable floor: " +
+                    PatrolPoints[i] + ".");
+
+            var path = new NavMeshPath();
+            if (!NavMesh.CalculatePath(spawn.position, patrolPosition.position,
+                agent.areaMask, path) || path.status != NavMeshPathStatus.PathComplete)
+                throw new System.InvalidOperationException(
+                    "Monster patrol point " + (i + 1) + " is not reachable from its spawn.");
+        }
+
+        Debug.Log("[SILENCE MONSTER TEST] All five patrol points are on walkable floors and reachable from spawn.");
+    }
 
     private void Awake()
     {
