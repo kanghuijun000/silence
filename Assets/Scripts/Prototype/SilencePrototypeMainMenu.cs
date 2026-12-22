@@ -128,8 +128,31 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
             yield break;
         }
 
+        // A failed or stalled runtime bake must not leave the title screen
+        // displaying an endless loading message. Use realtime so the timeout
+        // still works if the game clock is paused by another system.
+        const float navigationBuildTimeoutSeconds = 120f;
+        float navigationBuildStartedAt = Time.realtimeSinceStartup;
         while (!navigationBuild.isDone)
         {
+            if (Time.realtimeSinceStartup - navigationBuildStartedAt > navigationBuildTimeoutSeconds)
+            {
+                try
+                {
+                    if (surface != null && surface.navMeshData != null)
+                        NavMeshBuilder.Cancel(surface.navMeshData);
+                }
+                catch (Exception cancelException)
+                {
+                    Debug.LogException(cancelException);
+                }
+
+                ShowFailure(root, new TimeoutException(
+                    "NavMesh 생성이 " + navigationBuildTimeoutSeconds +
+                    "초 안에 완료되지 않았습니다. 기기 성능이나 경로 생성 상태를 확인해야 합니다."));
+                yield break;
+            }
+
             int progress = Mathf.Clamp(Mathf.RoundToInt(navigationBuild.progress * 100f), 0, 100);
             statusText.text = "이동 경로 계산 중... " + progress + "%";
             yield return null;
@@ -219,6 +242,12 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
         if (runtimeRoot != null)
             Destroy(runtimeRoot);
 
+        // Keep the retry/error UI visible even if an exception happened after
+        // the title canvas had already been hidden for the gameplay transition.
+        if (canvas != null)
+            canvas.gameObject.SetActive(true);
+
+        Time.timeScale = 1f;
         SilencePrototypeGameState.ReleaseCursor();
         isBuilding = false;
         startButton.gameObject.SetActive(false);
