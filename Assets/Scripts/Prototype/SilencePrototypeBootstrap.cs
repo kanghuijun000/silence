@@ -1164,6 +1164,7 @@ public static class SilencePrototypeBootstrap
         trigger.transform.position = new Vector3(0f, floorY + 0.95f, -7.1f);
         var triggerCollider = trigger.AddComponent<BoxCollider>();
         triggerCollider.size = new Vector3(2.5f, 2.1f, 1.8f);
+        triggerCollider.isTrigger = true;
         var exit = trigger.AddComponent<SilencePrototypeExit>();
         exit.SetDoorPanel(door.transform);
         exit.SetStatusLight(exitStatusLight.GetComponent<Renderer>());
@@ -1181,6 +1182,7 @@ public static class SilencePrototypeBootstrap
         cardZone.transform.position = new Vector3(0f, 13.5f, -9.5f);
         var cardCollider = cardZone.AddComponent<BoxCollider>();
         cardCollider.size = new Vector3(2.6f, 2.2f, 2.6f);
+        cardCollider.isTrigger = true;
         var cardInteractable = cardZone.AddComponent<SilencePrototypeInteractable>();
         cardInteractable.Configure(SilencePrototypeInteractable.InteractionType.AccessCard);
         var cardVisual = CreateVisualBlock("Access Card", cardZone.transform.position + new Vector3(0f, -0.75f, 0f),
@@ -1192,6 +1194,7 @@ public static class SilencePrototypeBootstrap
         powerZone.transform.position = new Vector3(0f, 9.3f, -8.5f);
         var powerCollider = powerZone.AddComponent<BoxCollider>();
         powerCollider.size = new Vector3(2.8f, 2.3f, 2.5f);
+        powerCollider.isTrigger = true;
         var powerInteractable = powerZone.AddComponent<SilencePrototypeInteractable>();
         powerInteractable.Configure(SilencePrototypeInteractable.InteractionType.PowerPanel);
         var powerCabinet = CreateVisualBlock("Power Control Cabinet",
