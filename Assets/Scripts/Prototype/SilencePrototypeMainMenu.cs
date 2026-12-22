@@ -195,6 +195,9 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
             root.AddComponent<SilencePrototypeApplicationLifecycle>();
             root.AddComponent<SilenceQualitySettings>();
 
+            // Do not enter gameplay until every required runtime dependency is valid.
+            SilencePrototypeBootstrap.ValidateGameplayReady(root, player, monster);
+
             // The title screen is a separate overlay (sorting order 100).
             // Explicitly disable it before starting gameplay so it cannot
             // cover or intercept the HUD if destruction is deferred.
