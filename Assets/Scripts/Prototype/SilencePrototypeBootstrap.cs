@@ -916,9 +916,21 @@ public static class SilencePrototypeBootstrap
             throw new System.InvalidOperationException(
                 "The access-card and power-panel interaction objects were not both created.");
 
-        if (Object.FindObjectsByType<SilencePrototypeRechargeStation>(FindObjectsSortMode.None).Length != 5)
+        var rechargeStations = Object.FindObjectsByType<SilencePrototypeRechargeStation>(
+            FindObjectsSortMode.None);
+        if (rechargeStations.Length != 5)
             throw new System.InvalidOperationException(
                 "The five detector recharge stations were not all created.");
+
+        foreach (var station in rechargeStations)
+        {
+            if (station == null ||
+                !NavMesh.SamplePosition(station.transform.position, out NavMeshHit stationNavPosition,
+                    0.24f, NavMesh.AllAreas))
+                throw new System.InvalidOperationException(
+                    "A detector recharge station is not on a walkable floor: " +
+                    (station != null ? station.name : "<null>") + ".");
+        }
 
         if (Object.FindFirstObjectByType<SilencePrototypeApplicationLifecycle>() == null)
             throw new System.InvalidOperationException(
@@ -1095,7 +1107,9 @@ public static class SilencePrototypeBootstrap
         {
             new[] { new Vector3(8.5f, 0.18f, 0f), new Vector3(-8.5f, 0.18f, 0f) },
             new[] { new Vector3(8.5f, 4.38f, 0f), new Vector3(8.5f, 4.38f, 8.5f) },
-            new[] { new Vector3(-8.5f, 4.38f, 0f), new Vector3(-8.5f, 4.38f, -8.5f) },
+            // Keep the alternate 1F station on the solid south landing,
+            // outside the stairwell opening.
+            new[] { new Vector3(-8.5f, 4.38f, 0f), new Vector3(-8.5f, 4.38f, -10.5f) },
             new[] { new Vector3(8.5f, 8.58f, 0f), new Vector3(-8.5f, 8.58f, 0f) },
             new[] { new Vector3(-8.5f, 12.78f, -9.5f), new Vector3(8.5f, 12.78f, 9.5f) }
         };
