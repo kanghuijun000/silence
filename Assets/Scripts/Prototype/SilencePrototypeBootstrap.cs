@@ -476,10 +476,10 @@ public static class SilencePrototypeBootstrap
                 // Hospital wards and observation/service areas.
                 BuildWardBed(new Vector3(6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
                 BuildWardBed(new Vector3(-6.7f, y, 8.1f), 0f, metal, mattress, sheet, root);
-                // The south-west position is the stairwell opening on 1F.
-                // Move that bed to the solid west ward so it neither floats
-                // above the ramp nor blocks the narrow south landing route.
-                Vector3 southWestBedPosition = floor == 1
+                // The south-west bed position overlaps the stair approach on
+                // the two lowest floors. Keep it in the solid west ward on both
+                // levels so the route around the switchback ramp remains open.
+                Vector3 southWestBedPosition = floor <= 1
                     ? new Vector3(-9.5f, y, -3f)
                     : new Vector3(-6.7f, y, -8.1f);
                 BuildWardBed(southWestBedPosition, 0f, metal, mattress, sheet, root);
@@ -911,10 +911,6 @@ public static class SilencePrototypeBootstrap
                     "[SILENCE NAV VALIDATION] Could not sample " + floorNames[i] + " checkpoint.");
             }
 
-            Debug.Log("[SILENCE NAV CHECKPOINT] " + floorNames[i] +
-                " sampled from " + checkpoints[i] + " to " + end.position +
-                "; 1F start sampled at " + start.position + ".");
-
             var path = new NavMeshPath();
             bool calculated = NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path);
             bool complete = calculated && path.status == NavMeshPathStatus.PathComplete;
@@ -927,73 +923,10 @@ public static class SilencePrototypeBootstrap
                 Debug.Log("[SILENCE NAV TEST] 1F ↔ " + floorNames[i] +
                     " connected in both directions. Corners: " + path.corners.Length + "/" + reversePath.corners.Length);
             else
-            {
-                if (i == 1)
-                {
-                    // Build preflight runs in a Preview Scene. Resources.FindObjectsOfTypeAll
-                    // includes components in that isolated scene, unlike the normal scene query.
-                    var rampLinks = Resources.FindObjectsOfTypeAll<NavMeshLink>();
-                    Debug.LogError("[SILENCE NAV SEGMENTS] Link components discovered: " + rampLinks.Length);
-                    foreach (var rampLink in rampLinks)
-                    {
-                        if (rampLink == null || rampLink.name != "NavLink 2F to 1F")
-                            continue;
-
-                        Vector3 linkStart = rampLink.transform.TransformPoint(rampLink.startPoint);
-                        Vector3 linkEnd = rampLink.transform.TransformPoint(rampLink.endPoint);
-                        var startToLink = new NavMeshPath();
-                        var linkToEnd = new NavMeshPath();
-                        var linkOnly = new NavMeshPath();
-                        bool startSegment = NavMesh.CalculatePath(start.position, linkEnd,
-                            NavMesh.AllAreas, startToLink);
-                        bool endSegment = NavMesh.CalculatePath(linkStart, end.position,
-                            NavMesh.AllAreas, linkToEnd);
-                        bool linkSegment = NavMesh.CalculatePath(linkStart, linkEnd,
-                            NavMesh.AllAreas, linkOnly);
-
-                        Vector3 lastReachable = linkToEnd.corners.Length > 0
-                            ? linkToEnd.corners[linkToEnd.corners.Length - 1]
-                            : Vector3.negativeInfinity;
-                        bool directRayBlocked = NavMesh.Raycast(linkStart, end.position,
-                            out NavMeshHit directRayHit, NavMesh.AllAreas);
-                        Debug.LogError("[SILENCE NAV SEGMENTS] Link active=" +
-                            rampLink.isActiveAndEnabled + ", activated=" + rampLink.activated +
-                            ", agentType=" + rampLink.agentTypeID +
-                            ", lower=" + linkStart + ", upper=" + linkEnd +
-                            ", start-to-upper=" + startSegment + "/" + startToLink.status +
-                            ", lower-to-destination=" + endSegment + "/" + linkToEnd.status +
-                            ", link-only=" + linkSegment + "/" + linkOnly.status +
-                            ", lower-path-corners=" + linkToEnd.corners.Length +
-                            ", last-reachable=" + lastReachable +
-                            ", direct-ray-blocked=" + directRayBlocked +
-                            ", direct-ray-hit=" + (directRayBlocked ? directRayHit.position.ToString() : "none"));
-
-                        for (int sample = 1; sample <= 10; sample++)
-                        {
-                            Vector3 probe = Vector3.Lerp(linkStart, end.position, sample / 10f);
-                            if (NavMesh.SamplePosition(probe, out NavMeshHit sampled, 1.5f, NavMesh.AllAreas))
-                            {
-                                var tracePath = new NavMeshPath();
-                                bool traceCalculated = NavMesh.CalculatePath(linkStart, sampled.position,
-                                    NavMesh.AllAreas, tracePath);
-                                Debug.LogError("[SILENCE NAV TRACE] t=" + (sample / 10f).ToString("F1") +
-                                    ", sampled=" + sampled.position + ", path=" +
-                                    traceCalculated + "/" + tracePath.status);
-                            }
-                            else
-                            {
-                                Debug.LogError("[SILENCE NAV TRACE] t=" +
-                                    (sample / 10f).ToString("F1") + ", no NavMesh sample at " + probe);
-                            }
-                        }
-                    }
-                }
-
                 throw new System.InvalidOperationException(
                     "[SILENCE NAV VALIDATION] 1F ↔ " + floorNames[i] +
                     " connectivity failure. Start: " + start.position + ", destination: " + end.position +
                     ". Forward: " + path.status + ", reverse: " + reversePath.status);
-            }
         }
     }
 
