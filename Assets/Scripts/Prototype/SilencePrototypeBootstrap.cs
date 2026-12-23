@@ -893,7 +893,7 @@ public static class SilencePrototypeBootstrap
         Vector3[] checkpoints =
         {
             new Vector3(0f, 4.3f, -7.0f),
-            new Vector3(0f, 0.1f, -8.5f),
+            new Vector3(0f, 0.1f, -10.0f),
             new Vector3(8.5f, 8.5f, 0f),
             new Vector3(-8.5f, 12.7f, 0f),
             new Vector3(0f, 16.9f, 8.5f)
