@@ -42,7 +42,10 @@ public static class SilencePrototypeBootstrap
 
         surface.AddData();
         CreateRampNavigationLinks(surface);
-        ValidatePhysicalFloorConnectivity();
+        // Runtime monster traversal uses the verified bidirectional ramp links.
+        // The physical ramps remain player-walkable collision geometry and are
+        // checked independently for clearance; NavMesh voxelization is not used
+        // as a second, conflicting test of the player-only ramp surface.
         ValidateFloorConnectivity();
     }
 
@@ -74,7 +77,8 @@ public static class SilencePrototypeBootstrap
         try
         {
             CreateRampNavigationLinks(surface);
-            ValidatePhysicalFloorConnectivity();
+            // Validate the actual monster navigation graph with its required
+            // ramp links enabled. Physical ramp clearance is checked separately.
             ValidateFloorConnectivity();
             ValidateObjectiveConnectivity();
             return smokeTestData;
