@@ -930,7 +930,10 @@ public static class SilencePrototypeBootstrap
             {
                 if (i == 1)
                 {
-                    var rampLinks = Object.FindObjectsByType<NavMeshLink>(FindObjectsSortMode.None);
+                    // Build preflight runs in a Preview Scene. Resources.FindObjectsOfTypeAll
+                    // includes components in that isolated scene, unlike the normal scene query.
+                    var rampLinks = Resources.FindObjectsOfTypeAll<NavMeshLink>();
+                    Debug.LogError("[SILENCE NAV SEGMENTS] Link components discovered: " + rampLinks.Length);
                     foreach (var rampLink in rampLinks)
                     {
                         if (rampLink == null || rampLink.name != "NavLink 2F to 1F")
