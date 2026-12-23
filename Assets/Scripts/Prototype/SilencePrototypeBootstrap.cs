@@ -221,6 +221,12 @@ public static class SilencePrototypeBootstrap
                 // the main south floor enough to survive NavMesh agent-radius erosion.
                 CreateBlock("South floor west lower landing", new Vector3(-10.5f, y - 0.25f, -7f),
                     new Vector3(3f, 0.5f, 3.4f), concrete, root);
+                // The switchback ramp blocks the direct floor-level overlap
+                // between this landing and the south-west corner connector.
+                // Add a low-floor bypass on the west/south side of the ramp,
+                // overlapping both walkable surfaces for a continuous NavMesh.
+                CreateBlock("South floor west bypass connector", new Vector3(-10f, y - 0.25f, -9.25f),
+                    new Vector3(4f, 0.5f, 4.5f), concrete, root);
             }
             else
             {
