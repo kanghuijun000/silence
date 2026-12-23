@@ -951,13 +951,41 @@ public static class SilencePrototypeBootstrap
                         bool linkSegment = NavMesh.CalculatePath(linkStart, linkEnd,
                             NavMesh.AllAreas, linkOnly);
 
+                        Vector3 lastReachable = linkToEnd.corners.Length > 0
+                            ? linkToEnd.corners[linkToEnd.corners.Length - 1]
+                            : Vector3.negativeInfinity;
+                        bool directRayBlocked = NavMesh.Raycast(linkStart, end.position,
+                            out NavMeshHit directRayHit, NavMesh.AllAreas);
                         Debug.LogError("[SILENCE NAV SEGMENTS] Link active=" +
                             rampLink.isActiveAndEnabled + ", activated=" + rampLink.activated +
                             ", agentType=" + rampLink.agentTypeID +
                             ", lower=" + linkStart + ", upper=" + linkEnd +
                             ", start-to-upper=" + startSegment + "/" + startToLink.status +
                             ", lower-to-destination=" + endSegment + "/" + linkToEnd.status +
-                            ", link-only=" + linkSegment + "/" + linkOnly.status);
+                            ", link-only=" + linkSegment + "/" + linkOnly.status +
+                            ", lower-path-corners=" + linkToEnd.corners.Length +
+                            ", last-reachable=" + lastReachable +
+                            ", direct-ray-blocked=" + directRayBlocked +
+                            ", direct-ray-hit=" + (directRayBlocked ? directRayHit.position.ToString() : "none"));
+
+                        for (int sample = 1; sample <= 10; sample++)
+                        {
+                            Vector3 probe = Vector3.Lerp(linkStart, end.position, sample / 10f);
+                            if (NavMesh.SamplePosition(probe, out NavMeshHit sampled, 1.5f, NavMesh.AllAreas))
+                            {
+                                var tracePath = new NavMeshPath();
+                                bool traceCalculated = NavMesh.CalculatePath(linkStart, sampled.position,
+                                    NavMesh.AllAreas, tracePath);
+                                Debug.LogError("[SILENCE NAV TRACE] t=" + (sample / 10f).ToString("F1") +
+                                    ", sampled=" + sampled.position + ", path=" +
+                                    traceCalculated + "/" + tracePath.status);
+                            }
+                            else
+                            {
+                                Debug.LogError("[SILENCE NAV TRACE] t=" +
+                                    (sample / 10f).ToString("F1") + ", no NavMesh sample at " + probe);
+                            }
+                        }
                     }
                 }
 
