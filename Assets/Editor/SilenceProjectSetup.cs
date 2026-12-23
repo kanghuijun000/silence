@@ -102,7 +102,7 @@ public static class SilenceProjectSetup
             // Recharge stations are trigger volumes. Create them after the bake
             // so their own colliders cannot mask a missing floor under a station.
             SilencePrototypeBootstrap.BuildRechargeStations(root.transform);
-            SilencePrototypeBootstrap.ValidateRechargeStationNavigation();
+            SilencePrototypeBootstrap.ValidateRechargeStationNavigation(root.transform);
 
             GameObject player = SilencePrototypeBootstrap.BuildPlayer(root.transform);
             GameObject monster = SilencePrototypeBootstrap.BuildMonster(root.transform, player.transform);
