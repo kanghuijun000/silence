@@ -850,7 +850,7 @@ public static class SilencePrototypeBootstrap
 
     public static void ValidateObjectiveConnectivity()
     {
-        Vector3 startPoint = new Vector3(0f, 4.3f, -8.5f);
+        Vector3 startPoint = new Vector3(0f, 4.3f, -7.0f);
         Vector3[] objectivePoints =
         {
             new Vector3(0f, 12.7f, -9.5f),
@@ -892,7 +892,7 @@ public static class SilencePrototypeBootstrap
         string[] floorNames = { "1F", "2F", "B1", "B2", "B3" };
         Vector3[] checkpoints =
         {
-            new Vector3(0f, 4.3f, -8.5f),
+            new Vector3(0f, 4.3f, -7.0f),
             new Vector3(0f, 0.1f, -8.5f),
             new Vector3(8.5f, 8.5f, 0f),
             new Vector3(-8.5f, 12.7f, 0f),
@@ -911,6 +911,10 @@ public static class SilencePrototypeBootstrap
                     "[SILENCE NAV VALIDATION] Could not sample " + floorNames[i] + " checkpoint.");
             }
 
+            Debug.Log("[SILENCE NAV CHECKPOINT] " + floorNames[i] +
+                " sampled from " + checkpoints[i] + " to " + end.position +
+                "; 1F start sampled at " + start.position + ".");
+
             var path = new NavMeshPath();
             bool calculated = NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path);
             bool complete = calculated && path.status == NavMeshPathStatus.PathComplete;
@@ -925,7 +929,8 @@ public static class SilencePrototypeBootstrap
             else
                 throw new System.InvalidOperationException(
                     "[SILENCE NAV VALIDATION] 1F ↔ " + floorNames[i] +
-                    " connectivity failure. Forward: " + path.status + ", reverse: " + reversePath.status);
+                    " connectivity failure. Start: " + start.position + ", destination: " + end.position +
+                    ". Forward: " + path.status + ", reverse: " + reversePath.status);
         }
     }
 
@@ -937,7 +942,7 @@ public static class SilencePrototypeBootstrap
             throw new System.InvalidOperationException(
                 "The five detector recharge stations were not all created.");
 
-        Vector3 startPoint = new Vector3(0f, 4.3f, -8.5f);
+        Vector3 startPoint = new Vector3(0f, 4.3f, -7.0f);
         foreach (var station in rechargeStations)
         {
             if (station == null)
@@ -1117,7 +1122,7 @@ public static class SilencePrototypeBootstrap
     {
         var player = new GameObject("Player");
         player.transform.SetParent(root);
-        player.transform.position = new Vector3(0, 4.25f, -8.5f);
+        player.transform.position = new Vector3(0, 4.25f, -7.0f);
         var controller = player.AddComponent<CharacterController>();
         controller.height = 1.8f;
         controller.radius = 0.32f;
