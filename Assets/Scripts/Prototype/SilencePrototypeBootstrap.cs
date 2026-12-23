@@ -936,13 +936,19 @@ public static class SilencePrototypeBootstrap
         }
     }
 
-    public static void ValidateRechargeStationNavigation()
+    public static void ValidateRechargeStationNavigation(Transform root)
     {
-        var rechargeStations = Object.FindObjectsByType<SilencePrototypeRechargeStation>(
-            FindObjectsSortMode.None);
+        if (root == null)
+            throw new System.InvalidOperationException(
+                "Recharge station validation root is missing.");
+
+        // The CI preflight creates the world in an isolated Preview Scene.
+        // Query beneath that root so stations are found there as well as at runtime.
+        var rechargeStations = root.GetComponentsInChildren<SilencePrototypeRechargeStation>(true);
         if (rechargeStations.Length != 5)
             throw new System.InvalidOperationException(
-                "The five detector recharge stations were not all created.");
+                "The five detector recharge stations were not all created. Found: " +
+                rechargeStations.Length + ".");
 
         Vector3 startPoint = new Vector3(0f, 4.3f, -7.0f);
         foreach (var station in rechargeStations)
@@ -1093,7 +1099,7 @@ public static class SilencePrototypeBootstrap
             throw new System.InvalidOperationException(
                 "The access-card and power-panel interaction objects were not both created.");
 
-        ValidateRechargeStationNavigation();
+        ValidateRechargeStationNavigation(root);
 
         if (Object.FindFirstObjectByType<SilencePrototypeApplicationLifecycle>() == null)
             throw new System.InvalidOperationException(
