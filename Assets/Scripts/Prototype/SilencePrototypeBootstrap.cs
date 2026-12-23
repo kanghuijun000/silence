@@ -227,8 +227,8 @@ public static class SilencePrototypeBootstrap
                 // walkable south, east and west landings around the opening.
                 CreateBlock("South floor south landing", new Vector3(-0.5f, y - 0.25f, -10.35f),
                     new Vector3(23f, 0.5f, 3.3f), concrete, root);
-                CreateBlock("South floor east landing", new Vector3(4.5f, y - 0.25f, -7f),
-                    new Vector3(13f, 0.5f, 3.4f), concrete, root);
+                CreateBlock("South floor east landing", new Vector3(4.0f, y - 0.25f, -7f),
+                    new Vector3(14f, 0.5f, 3.4f), concrete, root);
                 CreateBlock("South floor west landing", new Vector3(-11f, y - 0.25f, -7f),
                     new Vector3(2f, 0.5f, 3.4f), concrete, root);
                 CreateBlock("South floor north-west connector", new Vector3(-8.5f, y - 0.25f, -5.15f),
