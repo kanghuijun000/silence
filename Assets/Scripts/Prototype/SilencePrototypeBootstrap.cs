@@ -927,10 +927,42 @@ public static class SilencePrototypeBootstrap
                 Debug.Log("[SILENCE NAV TEST] 1F ↔ " + floorNames[i] +
                     " connected in both directions. Corners: " + path.corners.Length + "/" + reversePath.corners.Length);
             else
+            {
+                if (i == 1)
+                {
+                    var rampLinks = Object.FindObjectsByType<NavMeshLink>(FindObjectsSortMode.None);
+                    foreach (var rampLink in rampLinks)
+                    {
+                        if (rampLink == null || rampLink.name != "NavLink 2F to 1F")
+                            continue;
+
+                        Vector3 linkStart = rampLink.transform.TransformPoint(rampLink.startPoint);
+                        Vector3 linkEnd = rampLink.transform.TransformPoint(rampLink.endPoint);
+                        var startToLink = new NavMeshPath();
+                        var linkToEnd = new NavMeshPath();
+                        var linkOnly = new NavMeshPath();
+                        bool startSegment = NavMesh.CalculatePath(start.position, linkEnd,
+                            NavMesh.AllAreas, startToLink);
+                        bool endSegment = NavMesh.CalculatePath(linkStart, end.position,
+                            NavMesh.AllAreas, linkToEnd);
+                        bool linkSegment = NavMesh.CalculatePath(linkStart, linkEnd,
+                            NavMesh.AllAreas, linkOnly);
+
+                        Debug.LogError("[SILENCE NAV SEGMENTS] Link active=" +
+                            rampLink.isActiveAndEnabled + ", activated=" + rampLink.activated +
+                            ", agentType=" + rampLink.agentTypeID +
+                            ", lower=" + linkStart + ", upper=" + linkEnd +
+                            ", start-to-upper=" + startSegment + "/" + startToLink.status +
+                            ", lower-to-destination=" + endSegment + "/" + linkToEnd.status +
+                            ", link-only=" + linkSegment + "/" + linkOnly.status);
+                    }
+                }
+
                 throw new System.InvalidOperationException(
                     "[SILENCE NAV VALIDATION] 1F ↔ " + floorNames[i] +
                     " connectivity failure. Start: " + start.position + ", destination: " + end.position +
                     ". Forward: " + path.status + ", reverse: " + reversePath.status);
+            }
         }
     }
 
