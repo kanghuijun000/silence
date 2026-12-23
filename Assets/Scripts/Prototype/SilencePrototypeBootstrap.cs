@@ -217,10 +217,10 @@ public static class SilencePrototypeBootstrap
             {
                 CreateBlock("South floor", new Vector3(0, y - 0.25f, -8.5f),
                     new Vector3(22, 0.5f, 7), concrete, root);
-                // Extend the lower stair landing to the outer wall so the
-                // NavMesh agent has a valid landing beyond the ramp endpoint.
-                CreateBlock("South floor west lower landing", new Vector3(-11f, y - 0.25f, -7f),
-                    new Vector3(2f, 0.5f, 3.4f), concrete, root);
+                // Extend the lower stair landing to the outer wall and overlap
+                // the main south floor enough to survive NavMesh agent-radius erosion.
+                CreateBlock("South floor west lower landing", new Vector3(-10.5f, y - 0.25f, -7f),
+                    new Vector3(3f, 0.5f, 3.4f), concrete, root);
             }
             else
             {
