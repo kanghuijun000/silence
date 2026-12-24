@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: silence-unity-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -300,6 +300,9 @@ jobs:
     name: Deploy PC build to GitHub Pages without replacing the existing game
     runs-on: ubuntu-22.04
     needs: build
+    # Publish a validated PC build even if the independent Android matrix leg fails.
+    # If WebGL itself failed, the required artifact download below still fails closed.
+    if: always() && needs.build.result != 'cancelled'
     permissions:
       contents: read
       pages: write
