@@ -18,8 +18,8 @@ public static class SilencePrototypeBootstrap
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CreatePrototype()
     {
-        if (Object.FindFirstObjectByType<SilencePrototypeMainMenu>() != null ||
-            Object.FindFirstObjectByType<SilencePrototypeBootstrapMarker>() != null)
+        if (Object.FindAnyObjectByType<SilencePrototypeMainMenu>() != null ||
+            Object.FindAnyObjectByType<SilencePrototypeBootstrapMarker>() != null)
             return;
 
         ConfigurePlatformRuntime();
@@ -92,7 +92,7 @@ public static class SilencePrototypeBootstrap
 
     public static void ValidatePhysicalFloorConnectivity()
     {
-        var links = Object.FindObjectsByType<NavMeshLink>(FindObjectsSortMode.None);
+        var links = Object.FindObjectsByType<NavMeshLink>();
         foreach (var link in links)
         {
             if (link != null)
@@ -833,7 +833,7 @@ public static class SilencePrototypeBootstrap
         ValidateFloorConnectivity();
         ValidateObjectiveConnectivity();
 
-        var agents = Object.FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None);
+        var agents = Object.FindObjectsByType<NavMeshAgent>();
         foreach (var agent in agents)
         {
             if (agent != null && !agent.isOnNavMesh)
@@ -858,14 +858,14 @@ public static class SilencePrototypeBootstrap
             monster.GetComponent<SilencePrototypeMonsterAI>() == null)
             Debug.LogWarning("[SILENCE RUNTIME TEST] Monster AI or NavMeshAgent is missing.");
 
-        if (Object.FindFirstObjectByType<SilencePrototypeApplicationLifecycle>() == null)
+        if (Object.FindAnyObjectByType<SilencePrototypeApplicationLifecycle>() == null)
             Debug.LogWarning("[SILENCE RUNTIME TEST] Application lifecycle pause handler is missing.");
 
-        int objectiveCount = Object.FindObjectsByType<SilencePrototypeInteractable>(FindObjectsSortMode.None).Length;
+        int objectiveCount = Object.FindObjectsByType<SilencePrototypeInteractable>().Length;
         if (objectiveCount != 2)
             Debug.LogWarning("[SILENCE RUNTIME TEST] Expected 2 objective interactables, found " + objectiveCount + ".");
 
-        int rechargeCount = Object.FindObjectsByType<SilencePrototypeRechargeStation>(FindObjectsSortMode.None).Length;
+        int rechargeCount = Object.FindObjectsByType<SilencePrototypeRechargeStation>().Length;
         if (rechargeCount != 5)
             Debug.LogWarning("[SILENCE RUNTIME TEST] Expected 5 recharge stations, found " + rechargeCount + ".");
     }
@@ -1081,8 +1081,7 @@ public static class SilencePrototypeBootstrap
             throw new System.InvalidOperationException(
                 "Player spawn and monster spawn are not connected by a complete NavMesh path.");
 
-        var eventSystems = Object.FindObjectsByType<UnityEngine.EventSystems.EventSystem>(
-            FindObjectsSortMode.None);
+        var eventSystems = Object.FindObjectsByType<UnityEngine.EventSystems.EventSystem>();
         var eventSystem = UnityEngine.EventSystems.EventSystem.current;
         var inputModule = eventSystem != null
             ? eventSystem.GetComponent<UnityEngine.EventSystems.BaseInputModule>()
@@ -1111,17 +1110,17 @@ public static class SilencePrototypeBootstrap
             throw new System.InvalidOperationException(
                 "Sensor became available before gameplay started.");
 
-        if (Object.FindObjectsByType<SilencePrototypeInteractable>(FindObjectsSortMode.None).Length != 2)
+        if (Object.FindObjectsByType<SilencePrototypeInteractable>().Length != 2)
             throw new System.InvalidOperationException(
                 "The access-card and power-panel interaction objects were not both created.");
 
         ValidateRechargeStationNavigation(root.transform);
 
-        if (Object.FindFirstObjectByType<SilencePrototypeApplicationLifecycle>() == null)
+        if (Object.FindAnyObjectByType<SilencePrototypeApplicationLifecycle>() == null)
             throw new System.InvalidOperationException(
                 "Application lifecycle pause handling is missing.");
 
-        if (Object.FindObjectsByType<SilencePrototypeExit>(FindObjectsSortMode.None).Length != 1)
+        if (Object.FindObjectsByType<SilencePrototypeExit>().Length != 1)
             throw new System.InvalidOperationException(
                 "The B3 exit trigger is missing or duplicated.");
 
@@ -1133,7 +1132,7 @@ public static class SilencePrototypeBootstrap
             throw new System.InvalidOperationException(
                 "The in-game graphics settings controller is missing.");
 
-        if (Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length != 1)
+        if (Object.FindObjectsByType<AudioListener>().Length != 1)
             throw new System.InvalidOperationException(
                 "Exactly one active AudioListener is required.");
 
