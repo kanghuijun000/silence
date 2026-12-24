@@ -1099,7 +1099,7 @@ public static class SilencePrototypeBootstrap
             throw new System.InvalidOperationException(
                 "The access-card and power-panel interaction objects were not both created.");
 
-        ValidateRechargeStationNavigation(root);
+        ValidateRechargeStationNavigation(root.transform);
 
         if (Object.FindFirstObjectByType<SilencePrototypeApplicationLifecycle>() == null)
             throw new System.InvalidOperationException(
