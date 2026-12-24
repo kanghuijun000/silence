@@ -92,30 +92,77 @@ public static class SilencePrototypeBootstrap
 
     public static void ValidatePhysicalFloorConnectivity()
     {
-        var links = Object.FindObjectsByType<NavMeshLink>();
-        foreach (var link in links)
-        {
-            if (link != null)
-                link.activated = false;
-        }
+        // The player traverses the ramps with CharacterController, not NavMeshAgent.
+        // NavMesh voxelization can split a physically continuous ramp, which is why
+        // the monster has separate fallback NavMeshLinks. Validate the real player
+        // surface with physics probes instead of disabling those links and asking
+        // NavMesh to prove a different movement system.
+        Physics.SyncTransforms();
 
-        try
+        Vector3[] rampCenters =
         {
-            // The physical ramp must connect the floors by itself. The
-            // high-cost links are fallback navigation only and may not hide
-            // a broken or ceiling-blocked staircase.
-            ValidateFloorConnectivity();
-        }
-        finally
+            new Vector3(-6f, 1.945f, -7f),
+            new Vector3(-6f, 6.145f, -7f),
+            new Vector3(-6f, 10.345f, -7f),
+            new Vector3(-6f, 14.545f, -7f)
+        };
+        float[] rampRuns = { 8f, -8f, 8f, -8f };
+        const float rampRise = 4.2f;
+        const float rampThickness = 0.35f;
+
+        var playerController = Object.FindAnyObjectByType<CharacterController>();
+        float maximumWalkableSlope = playerController != null
+            ? playerController.slopeLimit
+            : 45f;
+
+        for (int rampIndex = 0; rampIndex < rampCenters.Length; rampIndex++)
         {
-            foreach (var link in links)
+            float angle = Mathf.Atan2(rampRise, Mathf.Abs(rampRuns[rampIndex]));
+            float expectedSurfaceOffset = rampThickness * 0.5f * Mathf.Cos(angle);
+
+            // Sample the complete physical ramp, including both floor landings.
+            // Sixteen intervals are dense enough to catch gaps between collision
+            // geometry while remaining inexpensive during startup and CI preflight.
+            for (int sample = 0; sample <= 16; sample++)
             {
-                if (link != null)
-                    link.activated = true;
+                float t = sample / 16f;
+                Vector3 rampCenter = rampCenters[rampIndex] +
+                    new Vector3((t - 0.5f) * rampRuns[rampIndex],
+                        (t - 0.5f) * rampRise, 0f);
+                float expectedSurfaceY = rampCenter.y + expectedSurfaceOffset;
+                Vector3 probeOrigin = new Vector3(
+                    rampCenter.x, expectedSurfaceY + 0.65f, rampCenter.z);
+
+                if (!Physics.Raycast(probeOrigin, Vector3.down, out RaycastHit hit, 1.0f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    throw new System.InvalidOperationException(
+                        "[SILENCE PHYSICAL RAMP VALIDATION] Stair " + (rampIndex + 1) +
+                        " has no physical floor support at sample " + sample + "/16: " +
+                        probeOrigin + ".");
+                }
+
+                if (Mathf.Abs(hit.point.y - expectedSurfaceY) > 0.22f)
+                {
+                    throw new System.InvalidOperationException(
+                        "[SILENCE PHYSICAL RAMP VALIDATION] Stair " + (rampIndex + 1) +
+                        " has a height discontinuity at sample " + sample + "/16. Expected Y: " +
+                        expectedSurfaceY.ToString("F2") + ", actual Y: " + hit.point.y.ToString("F2") +
+                        ", collider: " + hit.collider.name + ".");
+                }
+
+                float slope = Vector3.Angle(hit.normal, Vector3.up);
+                if (slope > maximumWalkableSlope)
+                {
+                    throw new System.InvalidOperationException(
+                        "[SILENCE PHYSICAL RAMP VALIDATION] Stair " + (rampIndex + 1) +
+                        " exceeds the player's walkable slope at sample " + sample + "/16. Slope: " +
+                        slope.ToString("F1") + "°, limit: " + maximumWalkableSlope.ToString("F1") + "°.");
+                }
             }
         }
 
-        Debug.Log("[SILENCE NAV PHYSICAL TEST] All floors are connected through the physical ramps without fallback links.");
+        Debug.Log("[SILENCE PHYSICAL RAMP TEST] All four ramps have continuous, supported surfaces within the player's slope limit.");
     }
 
     private static void CreateRampNavigationLinks(NavMeshSurface surface)
