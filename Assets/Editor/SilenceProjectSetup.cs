@@ -96,7 +96,7 @@ public static class SilenceProjectSetup
             SilencePrototypeBootstrap.BuildHospitalDressing(root.transform);
             SilencePrototypeBootstrap.BuildObjectiveObjects(root.transform);
             SilencePrototypeBootstrap.BuildExit(root.transform);
-            SilencePrototypeBootstrap.ValidatePhysicalRampClearance();
+            SilencePrototypeBootstrap.ValidatePhysicalRampClearance(smokeScene.GetPhysicsScene());
             smokeTestNavMesh = SilencePrototypeBootstrap.BuildNavigationForEditorSmokeTest(root.transform);
 
             // Recharge stations are trigger volumes. Create them after the bake
@@ -107,10 +107,10 @@ public static class SilenceProjectSetup
             GameObject player = SilencePrototypeBootstrap.BuildPlayer(root.transform);
             GameObject monster = SilencePrototypeBootstrap.BuildMonster(root.transform, player.transform);
             SilencePrototypeBootstrap.ValidatePlayerMonsterNavigation(player, monster);
-            SilencePrototypeBootstrap.ValidatePhysicalRampClearance();
+            SilencePrototypeBootstrap.ValidatePhysicalRampClearance(smokeScene.GetPhysicsScene());
             // Match the runtime startup gate: fallback NavMeshLinks must not hide
             // a physically disconnected staircase in the PC or Android build.
-            SilencePrototypeBootstrap.ValidatePhysicalFloorConnectivity();
+            SilencePrototypeBootstrap.ValidatePhysicalFloorConnectivity(smokeScene.GetPhysicsScene());
 
             Debug.Log("[SILENCE BUILD PREFLIGHT] Full environment, physical ramps, objective routes, recharge stations and player-to-monster path passed.");
         }
