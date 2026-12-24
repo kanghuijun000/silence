@@ -90,8 +90,10 @@ public static class SilencePrototypeBootstrap
         }
     }
 
-    public static void ValidatePhysicalFloorConnectivity()
+    public static void ValidatePhysicalFloorConnectivity(PhysicsScene physicsScene)
     {
+        if (!physicsScene.IsValid())
+            throw new System.InvalidOperationException("Physical ramp validation requires the root scene's valid PhysicsScene.");
         // The player traverses the ramps with CharacterController, not NavMeshAgent.
         // NavMesh voxelization can split a physically continuous ramp, which is why
         // the monster has separate fallback NavMeshLinks. Validate the real player
@@ -133,7 +135,7 @@ public static class SilencePrototypeBootstrap
                 Vector3 probeOrigin = new Vector3(
                     rampCenter.x, expectedSurfaceY + 0.65f, rampCenter.z);
 
-                if (!Physics.Raycast(probeOrigin, Vector3.down, out RaycastHit hit, 1.0f,
+                if (!physicsScene.Raycast(probeOrigin, Vector3.down, out RaycastHit hit, 1.0f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
                     throw new System.InvalidOperationException(
@@ -345,16 +347,18 @@ public static class SilencePrototypeBootstrap
                 CreateBlock("Structural column", new Vector3(x, y, z), new Vector3(0.65f, 3.6f, 0.65f), dark, root);
         }
 
-        ValidateRampHeadroom();
+        ValidateRampHeadroom(root.gameObject.scene.GetPhysicsScene());
     }
 
-    public static void ValidatePhysicalRampClearance()
+    public static void ValidatePhysicalRampClearance(PhysicsScene physicsScene)
     {
-        ValidateRampHeadroom();
+        ValidateRampHeadroom(physicsScene);
     }
 
-    private static void ValidateRampHeadroom()
+    private static void ValidateRampHeadroom(PhysicsScene physicsScene)
     {
+        if (!physicsScene.IsValid())
+            throw new System.InvalidOperationException("Ramp headroom validation requires the root scene's valid PhysicsScene.");
         // The player is 1.8m tall. Check the physical route itself, not just
         // NavMesh connectivity, so an upper-floor slab cannot silently seal
         // the ramp while the monster still receives a navigation link.
@@ -379,7 +383,7 @@ public static class SilencePrototypeBootstrap
                     center.y + (t - 0.5f) * 4.2f + 0.2f,
                     center.z);
 
-                if (Physics.Raycast(probe, Vector3.up, out RaycastHit hit, 1.85f,
+                if (physicsScene.Raycast(probe, Vector3.up, out RaycastHit hit, 1.85f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                     hit.distance < 1.8f)
                 {
