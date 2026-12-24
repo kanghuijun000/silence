@@ -1195,7 +1195,16 @@ public static class SilencePrototypeBootstrap
             visual.name = "Temporary monster visual - replace with Resources/Silence/Characters/Monster";
             visual.transform.SetParent(monster.transform);
             visual.transform.localPosition = new Vector3(0, 1f, 0);
-            Object.Destroy(visual.GetComponent<Collider>());
+            var temporaryCollider = visual.GetComponent<Collider>();
+            if (temporaryCollider != null)
+            {
+                // The same bootstrap runs in Editor preflight and in Play Mode.
+                // Destroy is deferred at runtime, but forbidden in Edit Mode.
+                if (Application.isPlaying)
+                    Object.Destroy(temporaryCollider);
+                else
+                    Object.DestroyImmediate(temporaryCollider);
+            }
             var material = MakeMaterial(new Color(0.12f, 0.035f, 0.04f), 0.75f);
             visual.GetComponent<Renderer>().sharedMaterial = material;
         }
