@@ -108,6 +108,9 @@ public static class SilenceProjectSetup
             GameObject monster = SilencePrototypeBootstrap.BuildMonster(root.transform, player.transform);
             SilencePrototypeBootstrap.ValidatePlayerMonsterNavigation(player, monster);
             SilencePrototypeBootstrap.ValidatePhysicalRampClearance();
+            // Match the runtime startup gate: fallback NavMeshLinks must not hide
+            // a physically disconnected staircase in the PC or Android build.
+            SilencePrototypeBootstrap.ValidatePhysicalFloorConnectivity();
 
             Debug.Log("[SILENCE BUILD PREFLIGHT] Full environment, physical ramps, objective routes, recharge stations and player-to-monster path passed.");
         }
