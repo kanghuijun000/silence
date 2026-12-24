@@ -59,7 +59,9 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         // The previous south-west patrol point sat inside the 1F stairwell
         // opening. Keep the route on the solid west ward floor instead.
         new Vector3(-10.5f, 4.2f, 0f),
-        new Vector3(9f, 8.4f, -8f),
+        // Keep the B1 patrol point well inside the east wing, away from the
+        // south landing seam where agent-radius erosion can remove the edge.
+        new Vector3(8.5f, 8.4f, 0f),
         new Vector3(9f, 12.6f, 8f),
         new Vector3(-8f, 16.8f, 8f),
         new Vector3(-9f, 0f, -8f)
