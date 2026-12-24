@@ -24,9 +24,6 @@ jobs:
           - label: PC PWA (WebGL)
             targetPlatform: WebGL
             artifactName: silence-pwa-webgl
-          - label: Android APK
-            targetPlatform: Android
-            artifactName: silence-android-apk
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -200,38 +197,6 @@ jobs:
           grep -Fxq "startupScene=validated" "$marker"
           echo "Unity preflight marker verified: $marker"
 
-      - name: Validate Android APK output
-        if: matrix.targetPlatform == 'Android'
-        shell: bash
-        run: |
-          set -euo pipefail
-          mapfile -t apks < <(find builds/Android -type f -name '*.apk' -print)
-          if [ "${#apks[@]}" -ne 1 ]; then
-            echo "::error::Expected exactly one Android APK; found ${#apks[@]}."
-            find builds/Android -maxdepth 3 -type f -print || true
-            exit 1
-          fi
-          python3 - "${apks[0]}" <<'PY'
-          import pathlib, sys, zipfile
-          apk = pathlib.Path(sys.argv[1])
-          assert apk.is_file() and apk.stat().st_size > 5_000_000, "APK missing or unexpectedly small"
-          with zipfile.ZipFile(apk) as archive:
-              bad = archive.testzip()
-              assert bad is None, f"Corrupt APK entry: {bad}"
-              names = set(archive.namelist())
-              required = {
-                  "AndroidManifest.xml",
-                  "classes.dex",
-                  "lib/arm64-v8a/libil2cpp.so",
-                  "lib/arm64-v8a/libunity.so",
-                  "lib/armeabi-v7a/libil2cpp.so",
-                  "lib/armeabi-v7a/libunity.so",
-              }
-              missing = sorted(required - names)
-              assert not missing, "APK is missing required Android/IL2CPP entries: " + ", ".join(missing)
-          print(f"Android APK structure and both IL2CPP ABIs validated: {apk} ({apk.stat().st_size} bytes)")
-          PY
-
       - name: Validate PC PWA output
         if: matrix.targetPlatform == 'WebGL'
         shell: bash
@@ -284,15 +249,6 @@ jobs:
         with:
           name: ${{ matrix.artifactName }}
           path: builds/WebGL/SILENCE
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload Android APK artifact
-        if: matrix.targetPlatform == 'Android'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.artifactName }}
-          path: builds/Android/*.apk
           if-no-files-found: error
           retention-days: 14
 
