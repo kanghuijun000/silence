@@ -65,7 +65,8 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         new Vector3(9f, 12.6f, 8f),
         // Keep the B3 patrol point clear of the electrical cabinet at (-8.5, 8.2).
         new Vector3(-8.5f, 16.8f, 0f),
-        new Vector3(-9f, 0f, -8f)
+        // Keep the 2F route outside the lower ramp's overhead clearance zone.
+        new Vector3(-8.5f, 0f, 0f)
     };
 
     private static readonly Vector3[] SearchOffsets =
