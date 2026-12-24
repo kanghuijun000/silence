@@ -354,12 +354,19 @@ public static class SilencePrototypeBootstrap
         // The upper two levels use ward-like rooms around a continuous corridor.
         // Door gaps remain wide enough for the player and NavMeshAgent.
         float centerY = floorY + 2.1f;
-        CreateBlock("Ward north partition A", new Vector3(-7f, centerY, 6.2f),
-            new Vector3(8f, 4.2f, 0.2f), material, root);
+        // Keep the north-side ward rooms, but leave full-width passages at
+        // the northwest and northeast corner connectors. Without these doors,
+        // the rooms are sealed off from the connected floor circulation.
+        CreateBlock("Ward north partition A west", new Vector3(-9.85f, centerY, 6.2f),
+            new Vector3(2.3f, 4.2f, 0.2f), material, root);
+        CreateBlock("Ward north partition A east", new Vector3(-4.65f, centerY, 6.2f),
+            new Vector3(3.3f, 4.2f, 0.2f), material, root);
         CreateBlock("Ward north partition B", new Vector3(1f, centerY, 6.2f),
             new Vector3(4f, 4.2f, 0.2f), material, root);
-        CreateBlock("Ward north partition C", new Vector3(8f, centerY, 6.2f),
-            new Vector3(6f, 4.2f, 0.2f), material, root);
+        CreateBlock("Ward north partition C west", new Vector3(5.65f, centerY, 6.2f),
+            new Vector3(1.3f, 4.2f, 0.2f), material, root);
+        CreateBlock("Ward north partition C east", new Vector3(9.85f, centerY, 6.2f),
+            new Vector3(2.3f, 4.2f, 0.2f), material, root);
 
         CreateBlock("Ward east partition A", new Vector3(6.2f, centerY, -3.25f),
             new Vector3(0.2f, 4.2f, 3.5f), material, root);
@@ -370,15 +377,24 @@ public static class SilencePrototypeBootstrap
         CreateBlock("Ward west partition B", new Vector3(-6.2f, centerY, 3.25f),
             new Vector3(0.2f, 4.2f, 3.5f), material, root);
 
-        // The south opening is aligned with the full continuous stair run.
-        CreateBlock("Ward south partition", new Vector3(4.375f, centerY, -5.2f),
-            new Vector3(13.25f, 4.2f, 0.2f), material, root);
+        // Preserve the southwest stair opening and add a southeast doorway
+        // so the east ward and its recharge stations remain reachable.
+        CreateBlock("Ward south partition west", new Vector3(2.525f, centerY, -5.2f),
+            new Vector3(9.55f, 4.2f, 0.2f), material, root);
+        CreateBlock("Ward south partition east", new Vector3(10.35f, centerY, -5.2f),
+            new Vector3(1.3f, 4.2f, 0.2f), material, root);
 
         // Door lintels define entrances without closing the openings.
         CreateBlock("Ward north doorway lintel A", new Vector3(-2f, floorY + 3.35f, 6.2f),
             new Vector3(2f, 0.35f, 0.24f), material, root);
         CreateBlock("Ward north doorway lintel B", new Vector3(4f, floorY + 3.35f, 6.2f),
             new Vector3(2f, 0.35f, 0.24f), material, root);
+        CreateBlock("Ward northwest connector lintel", new Vector3(-7.5f, floorY + 3.35f, 6.2f),
+            new Vector3(2.4f, 0.35f, 0.24f), material, root);
+        CreateBlock("Ward northeast connector lintel", new Vector3(7.5f, floorY + 3.35f, 6.2f),
+            new Vector3(2.4f, 0.35f, 0.24f), material, root);
+        CreateBlock("Ward southeast connector lintel", new Vector3(8.5f, floorY + 3.35f, -5.2f),
+            new Vector3(2.4f, 0.35f, 0.24f), material, root);
         CreateBlock("Ward east doorway lintel", new Vector3(6.2f, floorY + 3.35f, 0f),
             new Vector3(0.24f, 0.35f, 3f), material, root);
         CreateBlock("Ward west doorway lintel", new Vector3(-6.2f, floorY + 3.35f, 0f),
