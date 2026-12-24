@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 using Unity.AI.Navigation;
 
 /// <summary>
@@ -233,8 +234,9 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
         try
         {
-            SilencePrototypeBootstrap.ValidatePhysicalRampClearance();
-            SilencePrototypeBootstrap.ValidatePhysicalFloorConnectivity();
+            var physicsScene = root.scene.GetPhysicsScene();
+            SilencePrototypeBootstrap.ValidatePhysicalRampClearance(physicsScene);
+            SilencePrototypeBootstrap.ValidatePhysicalFloorConnectivity(physicsScene);
             SilencePrototypeBootstrap.ValidateRuntimeNavigation();
             SilencePrototypeBootstrap.ValidateGameplayReady(root, player, monster);
             root.AddComponent<SilencePrototypeNavDiagnostics>();
