@@ -63,7 +63,8 @@ public sealed class SilencePrototypeMonsterAI : MonoBehaviour
         // south landing seam where agent-radius erosion can remove the edge.
         new Vector3(8.5f, 8.4f, 0f),
         new Vector3(9f, 12.6f, 8f),
-        new Vector3(-8f, 16.8f, 8f),
+        // Keep the B3 patrol point clear of the electrical cabinet at (-8.5, 8.2).
+        new Vector3(-8.5f, 16.8f, 0f),
         new Vector3(-9f, 0f, -8f)
     };
 
