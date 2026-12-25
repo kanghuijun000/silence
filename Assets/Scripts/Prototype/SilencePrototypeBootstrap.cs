@@ -15,6 +15,12 @@ public static class SilencePrototypeBootstrap
 {
     private static SilencePrototypeRuntimeAssetOwner runtimeAssetOwner;
 
+    // Two narrow, parallel ramp lanes share each floor landing. Keeping their
+    // centerlines apart prevents the next switchback flight becoming a low ceiling.
+    private const float RampLaneA = -7.925f;
+    private const float RampLaneB = -6.075f;
+    private const float RampWidth = 1.4f;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CreatePrototype()
     {
@@ -103,10 +109,10 @@ public static class SilencePrototypeBootstrap
 
         Vector3[] rampCenters =
         {
-            new Vector3(-6f, 1.945f, -7f),
-            new Vector3(-6f, 6.145f, -7f),
-            new Vector3(-6f, 10.345f, -7f),
-            new Vector3(-6f, 14.545f, -7f)
+            new Vector3(-6f, 1.945f, RampLaneA),
+            new Vector3(-6f, 6.145f, RampLaneB),
+            new Vector3(-6f, 10.345f, RampLaneA),
+            new Vector3(-6f, 14.545f, RampLaneB)
         };
         float[] rampRuns = { 8f, -8f, 8f, -8f };
         const float rampRise = 4.2f;
@@ -116,6 +122,22 @@ public static class SilencePrototypeBootstrap
         float maximumWalkableSlope = playerController != null
             ? playerController.slopeLimit
             : 45f;
+        var monsterAgent = Object.FindAnyObjectByType<NavMeshAgent>();
+        float largestAgentRadius = Mathf.Max(
+            playerController != null ? playerController.radius : 0.32f,
+            monsterAgent != null ? monsterAgent.radius : 0.36f);
+        if (RampWidth < largestAgentRadius * 2f + 0.2f)
+            throw new System.InvalidOperationException(
+                "[SILENCE RAMP LAYOUT] Ramp lane is too narrow for the player/monster collision radius.");
+        if (Mathf.Abs(RampLaneA - RampLaneB) < RampWidth + 0.2f)
+            throw new System.InvalidOperationException(
+                "[SILENCE RAMP LAYOUT] Parallel ramp lanes overlap or lack physical separation.");
+        const float stairwellCenterZ = -7f;
+        const float stairwellHalfWidth = 1.7f;
+        if (Mathf.Abs(RampLaneA - stairwellCenterZ) + RampWidth * 0.5f > stairwellHalfWidth ||
+            Mathf.Abs(RampLaneB - stairwellCenterZ) + RampWidth * 0.5f > stairwellHalfWidth)
+            throw new System.InvalidOperationException(
+                "[SILENCE RAMP LAYOUT] Ramp lanes exceed the physical stairwell opening.");
 
         for (int rampIndex = 0; rampIndex < rampCenters.Length; rampIndex++)
         {
@@ -177,13 +199,13 @@ public static class SilencePrototypeBootstrap
         // each ramp. Their high traversal cost makes the baked physical ramp
         // the preferred route whenever the NavMesh polygons are continuous.
         AddRampNavigationLink(surface, linkParent, "NavLink 2F to 1F",
-            new Vector3(-11.2f, 0.1f, -7.0f), new Vector3(-1.0f, 4.3f, -7.0f));
+            new Vector3(-11.2f, 0.1f, RampLaneA), new Vector3(-1.0f, 4.3f, RampLaneA));
         AddRampNavigationLink(surface, linkParent, "NavLink 1F to B1",
-            new Vector3(-1.0f, 4.3f, -7.0f), new Vector3(-11.2f, 8.5f, -7.0f));
+            new Vector3(-1.0f, 4.3f, RampLaneB), new Vector3(-11.2f, 8.5f, RampLaneB));
         AddRampNavigationLink(surface, linkParent, "NavLink B1 to B2",
-            new Vector3(-11.2f, 8.5f, -7.0f), new Vector3(-1.0f, 12.7f, -7.0f));
+            new Vector3(-11.2f, 8.5f, RampLaneA), new Vector3(-1.0f, 12.7f, RampLaneA));
         AddRampNavigationLink(surface, linkParent, "NavLink B2 to B3",
-            new Vector3(-1.0f, 12.7f, -7.0f), new Vector3(-11.2f, 16.9f, -7.0f));
+            new Vector3(-1.0f, 12.7f, RampLaneB), new Vector3(-11.2f, 16.9f, RampLaneB));
     }
 
     private static void AddRampNavigationLink(NavMeshSurface surface, Transform parent,
@@ -332,11 +354,12 @@ public static class SilencePrototypeBootstrap
         // with the ramp surface and are excluded from the NavMesh bake.
         // Keep the ramp ends flush with both floor surfaces and overlap each
         // landing enough for the voxelized NavMesh bake to form continuous polygons.
-        // The wider, shallower run also gives the player a reliable physical route.
-        BuildRamp(new Vector3(-6.0f, 1.945f, -7.0f), 8.0f, 4.2f, 3.2f, concrete, dark, rail, root);
-        BuildRamp(new Vector3(-6.0f, 6.145f, -7.0f), -8.0f, 4.2f, 3.2f, concrete, dark, rail, root);
-        BuildRamp(new Vector3(-6.0f, 10.345f, -7.0f), 8.0f, 4.2f, 3.2f, concrete, dark, rail, root);
-        BuildRamp(new Vector3(-6.0f, 14.545f, -7.0f), -8.0f, 4.2f, 3.2f, concrete, dark, rail, root);
+        // Alternate between two separated lanes so each flight has full player
+        // headroom while the intermediate floor landings join the lanes.
+        BuildRamp(new Vector3(-6.0f, 1.945f, RampLaneA), 8.0f, 4.2f, RampWidth, concrete, dark, rail, root);
+        BuildRamp(new Vector3(-6.0f, 6.145f, RampLaneB), -8.0f, 4.2f, RampWidth, concrete, dark, rail, root);
+        BuildRamp(new Vector3(-6.0f, 10.345f, RampLaneA), 8.0f, 4.2f, RampWidth, concrete, dark, rail, root);
+        BuildRamp(new Vector3(-6.0f, 14.545f, RampLaneB), -8.0f, 4.2f, RampWidth, concrete, dark, rail, root);
 
         // Simple structural columns help judge scale and sight lines.
         for (int floor = 0; floor < 5; floor++)
