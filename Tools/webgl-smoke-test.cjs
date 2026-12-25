@@ -72,24 +72,51 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
       throw new Error("Unity canvas did not initialize at a usable resolution: " + JSON.stringify(dimensions));
     console.log("[WEBGL SMOKE] Unity runtime initialized; canvas " + dimensions.width + "x" + dimensions.height + ".");
 
+    // Let the initial Unity frame settle before recording the actual title screen.
+    await delay(1500);
     const titleScreen = await page.screenshot();
-    await page.mouse.click(bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.69);
+    const startX = bounds.x + bounds.width * 0.5;
+    const startY = bounds.y + bounds.height * 0.69;
+    console.log("[WEBGL SMOKE] Start-button target: " + JSON.stringify({
+      x: Math.round(startX), y: Math.round(startY),
+      canvas: { x: Math.round(bounds.x), y: Math.round(bounds.y),
+        width: Math.round(bounds.width), height: Math.round(bounds.height) }
+    }));
+
+    // A single screenshot can catch Unity's transient clear/loading frame.
+    // Require the title-screen region to remain changed for three consecutive
+    // samples before treating it as gameplay.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await page.mouse.click(startX, startY);
+      await delay(350);
+    }
+
     let gameScreen = null;
     let startChange = 0;
+    let consecutiveGameplayFrames = 0;
     for (let i = 0; i < 60; i++) {
-      await delay(2000);
+      await delay(1000);
       const current = await page.screenshot();
       startChange = changedPixelRatio(titleScreen, current);
-      if (startChange >= 0.08) { gameScreen = current; break; }
-      if (errors.length) throw new Error("Browser error during game startup: " + errors.join("\n"));
+      if (startChange >= 0.08) {
+        consecutiveGameplayFrames++;
+        if (consecutiveGameplayFrames >= 3) {
+          gameScreen = current;
+          break;
+        }
+      } else {
+        consecutiveGameplayFrames = 0;
+      }
+      if (errors.length) throw new Error("Browser error during game startup: " + errors.join("\\n"));
     }
     if (!gameScreen) {
       await page.screenshot({ path: "silence-webgl-smoke-failure.png" });
-      throw new Error("Start button did not transition into gameplay within 120 seconds. Pixel change: " +
-        (startChange * 100).toFixed(2) + "%.");
+      throw new Error("A stable gameplay screen did not appear within 60 seconds after Start. " +
+        "Last full-screen pixel change: " + (startChange * 100).toFixed(2) +
+        "%; consecutive changed frames: " + consecutiveGameplayFrames + ".");
     }
-    console.log("[WEBGL SMOKE] Start button transitioned into gameplay; screen change " + (startChange * 100).toFixed(1) + "%.");
-
+    console.log("[WEBGL SMOKE] Stable gameplay screen confirmed across three consecutive frames; screen change " +
+      (startChange * 100).toFixed(1) + "%.");
     await page.keyboard.down("w");
     await delay(1800);
     await page.keyboard.up("w");
