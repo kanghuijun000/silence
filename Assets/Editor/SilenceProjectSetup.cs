@@ -195,7 +195,60 @@ public static class SilenceProjectSetup
         EnsureRuntimeMaterial("Assets/Resources/Silence/RuntimeLitEmissionTemplate.mat", lit, true);
         EnsureRuntimeMaterial("Assets/Resources/Silence/RuntimeUnlitTemplate.mat", unlit, false);
         EnsureRuntimeMaterial("Assets/Resources/Silence/RuntimeUnlitEmissionTemplate.mat", unlit, true);
+
+        // Runtime-created materials load these templates through Resources.
+        // Unity's scene-based shader stripping can still remove a shader that
+        // is only reached through runtime material creation. Explicitly retain
+        // the two small URP shaders required by the procedural environment.
+        EnsureShaderAlwaysIncluded(lit);
+        EnsureShaderAlwaysIncluded(unlit);
         AssetDatabase.SaveAssets();
+
+        ValidateRuntimeMaterialTemplate(
+            "Assets/Resources/Silence/RuntimeLitTemplate.mat", lit);
+        ValidateRuntimeMaterialTemplate(
+            "Assets/Resources/Silence/RuntimeLitEmissionTemplate.mat", lit);
+        ValidateRuntimeMaterialTemplate(
+            "Assets/Resources/Silence/RuntimeUnlitTemplate.mat", unlit);
+        ValidateRuntimeMaterialTemplate(
+            "Assets/Resources/Silence/RuntimeUnlitEmissionTemplate.mat", unlit);
+    }
+
+    private static void EnsureShaderAlwaysIncluded(Shader shader)
+    {
+        if (shader == null)
+            throw new BuildFailedException("SILENCE: Cannot include a null runtime shader.");
+
+        UnityEngine.Object settings = GraphicsSettings.GetGraphicsSettings();
+        if (settings == null)
+            throw new BuildFailedException("SILENCE: Graphics Settings object is unavailable.");
+
+        var serializedSettings = new SerializedObject(settings);
+        SerializedProperty shaders = serializedSettings.FindProperty("m_AlwaysIncludedShaders");
+        if (shaders == null || !shaders.isArray)
+            throw new BuildFailedException(
+                "SILENCE: Always Included Shaders setting could not be accessed.");
+
+        for (int i = 0; i < shaders.arraySize; i++)
+        {
+            if (shaders.GetArrayElementAtIndex(i).objectReferenceValue == shader)
+                return;
+        }
+
+        int index = shaders.arraySize;
+        shaders.InsertArrayElementAtIndex(index);
+        shaders.GetArrayElementAtIndex(index).objectReferenceValue = shader;
+        serializedSettings.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(settings);
+        Debug.Log("[SILENCE SHADER] Explicitly included runtime shader: " + shader.name);
+    }
+
+    private static void ValidateRuntimeMaterialTemplate(string assetPath, Shader expectedShader)
+    {
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+        if (material == null || material.shader == null || material.shader != expectedShader)
+            throw new BuildFailedException(
+                "SILENCE: Runtime material template has a missing or unexpected shader: " + assetPath);
     }
 
     private static void EnsureFolder(string folderPath)
