@@ -229,7 +229,7 @@ public static class SilencePrototypeBootstrap
         link.agentTypeID = surface.agentTypeID;
         link.startPoint = linkObject.transform.InverseTransformPoint(startHit.position);
         link.endPoint = linkObject.transform.InverseTransformPoint(endHit.position);
-        link.width = 2.4f;
+        link.width = RampWidth;
         link.bidirectional = true;
         // The link is a fallback for any remaining bake seam, not a shortcut.
         // Prefer the physically walkable ramp whenever its NavMesh is continuous.
@@ -1132,6 +1132,9 @@ public static class SilencePrototypeBootstrap
                 !rampLink.activated || rampLink.agentTypeID != navSurface.agentTypeID)
                 throw new System.InvalidOperationException(
                     "A stair NavMeshLink is disabled, inactive or uses the wrong agent type.");
+            if (Mathf.Abs(rampLink.width - RampWidth) > 0.01f)
+                throw new System.InvalidOperationException(
+                    "A stair NavMeshLink width does not match the physical ramp lane.");
         }
 
         if (!NavMesh.SamplePosition(player.transform.position, out NavMeshHit playerNavPosition,
