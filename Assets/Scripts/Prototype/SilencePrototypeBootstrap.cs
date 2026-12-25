@@ -308,8 +308,10 @@ public static class SilencePrototypeBootstrap
                 // walkable south, east and west landings around the opening.
                 CreateBlock("South floor south landing", new Vector3(-0.5f, y - 0.25f, -10.35f),
                     new Vector3(23f, 0.5f, 3.3f), concrete, root);
-                CreateBlock("South floor east landing", new Vector3(4.0f, y - 0.25f, -7f),
-                    new Vector3(14f, 0.5f, 3.4f), concrete, root);
+                // Start the upper landing at the ramp endpoint. Extending it
+                // westward would overlap the rising ramp and reduce player headroom.
+                CreateBlock("South floor east landing", new Vector3(4.5f, y - 0.25f, -7f),
+                    new Vector3(13f, 0.5f, 3.4f), concrete, root);
                 CreateBlock("South floor west landing", new Vector3(-11f, y - 0.25f, -7f),
                     new Vector3(2f, 0.5f, 3.4f), concrete, root);
                 CreateBlock("South floor north-west connector", new Vector3(-8.5f, y - 0.25f, -5.15f),
@@ -352,8 +354,8 @@ public static class SilencePrototypeBootstrap
 
         // Continuous walkable ramp collision. Decorative treads align flush
         // with the ramp surface and are excluded from the NavMesh bake.
-        // Keep the ramp ends flush with both floor surfaces and overlap each
-        // landing enough for the voxelized NavMesh bake to form continuous polygons.
+        // Keep ramp endpoints flush with the floor landings. Explicit NavMeshLinks
+        // bridge any voxelization seam without extending an upper slab over the ramp.
         // Alternate between two separated lanes so each flight has full player
         // headroom while the intermediate floor landings join the lanes.
         BuildRamp(new Vector3(-6.0f, 1.945f, RampLaneA), 8.0f, 4.2f, RampWidth, concrete, dark, rail, root);
