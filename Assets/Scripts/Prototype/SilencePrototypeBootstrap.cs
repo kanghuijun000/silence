@@ -388,10 +388,10 @@ public static class SilencePrototypeBootstrap
         Physics.SyncTransforms();
         Vector3[] rampCenters =
         {
-            new Vector3(-6f, 1.945f, -7f),
-            new Vector3(-6f, 6.145f, -7f),
-            new Vector3(-6f, 10.345f, -7f),
-            new Vector3(-6f, 14.545f, -7f)
+            new Vector3(-6f, 1.945f, RampLaneA),
+            new Vector3(-6f, 6.145f, RampLaneB),
+            new Vector3(-6f, 10.345f, RampLaneA),
+            new Vector3(-6f, 14.545f, RampLaneB)
         };
         float[] rampRuns = { 8f, -8f, 8f, -8f };
 
