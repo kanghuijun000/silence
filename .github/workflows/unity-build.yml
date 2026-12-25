@@ -243,6 +243,24 @@ jobs:
           print("PWA manifest, icon, service worker, loader, Unity payload and full gzip CRC integrity validated.")
           PY
 
+      - name: Run headless Chromium gameplay smoke test
+        if: matrix.targetPlatform == 'WebGL'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright pngjs
+          npx playwright install --with-deps chromium
+          node Tools/webgl-smoke-test.cjs builds/WebGL/SILENCE
+
+      - name: Upload WebGL smoke-test failure screenshot
+        if: failure() && matrix.targetPlatform == 'WebGL'
+        uses: actions/upload-artifact@v4
+        with:
+          name: silence-webgl-smoke-failure
+          path: silence-webgl-smoke-failure.png
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload WebGL build artifact
         if: matrix.targetPlatform == 'WebGL'
         uses: actions/upload-artifact@v4
