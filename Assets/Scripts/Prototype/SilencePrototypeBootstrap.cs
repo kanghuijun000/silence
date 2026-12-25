@@ -1488,16 +1488,18 @@ public static class SilencePrototypeBootstrap
             template = Resources.Load<Material>(templatePath);
         }
 
-        Shader shader = template != null
-            ? template.shader
-            : Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null)
-            shader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (template == null)
+            throw new System.InvalidOperationException(
+                "런타임 재질 템플릿을 Resources에서 불러오지 못했습니다: " + templatePath +
+                ". 빌드 전 Resources 자산 생성·가져오기 검증이 필요합니다.");
+
+        Shader shader = template.shader;
         if (shader == null)
             throw new System.InvalidOperationException(
-                "필수 셰이더를 찾을 수 없습니다. URP/Lit 및 URP/Unlit 셰이더가 빌드에 포함됐는지 확인하세요.");
+                "런타임 재질 템플릿의 셰이더 참조가 빌드에서 누락되었습니다: " +
+                templatePath + ". Unity 빌드의 셰이더 포함 설정을 확인하세요.");
 
-        var material = template != null ? new Material(template) : new Material(shader);
+        var material = new Material(template);
         if (runtimeAssetOwner != null) runtimeAssetOwner.Register(material);
         material.enableInstancing = true;
         material.color = color;
