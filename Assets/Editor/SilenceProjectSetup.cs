@@ -1,5 +1,8 @@
 #if UNITY_EDITOR
+using System;
+using System.Reflection;
 using UnityEditor;
+using UnityEditor.Rendering;
 using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine;
