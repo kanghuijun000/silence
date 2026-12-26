@@ -28,6 +28,7 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
 
 (async () => {
   let browser;
+  let page = null;
   const errors = [];
   try {
     let serverReady = false;
@@ -46,7 +47,7 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
         "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
         "--disable-dev-shm-usage"]
     });
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+    page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
     page.on("pageerror", error => errors.push("pageerror: " + error.message));
     page.on("console", message => {
       if (message.type() === "error") errors.push("console: " + message.text());
@@ -133,6 +134,14 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
     console.log("[WEBGL SMOKE] PASS: runtime, title-screen start, and basic keyboard movement.");
   } catch (error) {
     console.error("[WEBGL SMOKE] FAIL:", error.stack || error.message || String(error));
+    if (typeof page !== "undefined" && page) {
+      try {
+        await page.screenshot({ path: "silence-webgl-smoke-failure.png", fullPage: false });
+        console.error("[WEBGL SMOKE] Failure screenshot saved.");
+      } catch (screenshotError) {
+        console.error("[WEBGL SMOKE] Failure screenshot could not be saved:", screenshotError.message);
+      }
+    }
     process.exitCode = 1;
   } finally {
     if (browser) await browser.close();
