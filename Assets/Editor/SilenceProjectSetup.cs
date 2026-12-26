@@ -93,19 +93,16 @@ public static class SilenceProjectSetup
         var rendererData = rendererDataList[0] as UniversalRendererData;
         if (rendererData == null)
             throw new BuildFailedException("SILENCE: URP renderer data at index 0 is not UniversalRendererData.");
-        if (rendererData.shaders == null)
-            throw new BuildFailedException("SILENCE: UniversalRendererData shader resource group is null.");
         if (rendererData.postProcessData == null || rendererData.postProcessData.shaders == null)
             throw new BuildFailedException("SILENCE: URP post-processing shader resource group is null.");
 
-        var missingShaders = new System.Collections.Generic.List<string>();
-        if (rendererData.shaders.blitPS == null) missingShaders.Add("UniversalRendererData.blitPS");
-        if (rendererData.shaders.copyDepthPS == null) missingShaders.Add("UniversalRendererData.copyDepthPS");
-        if (rendererData.shaders.samplingPS == null) missingShaders.Add("UniversalRendererData.samplingPS");
-        if (rendererData.shaders.fallbackErrorPS == null) missingShaders.Add("UniversalRendererData.fallbackErrorPS");
-        if (rendererData.shaders.fallbackLoadingPS == null) missingShaders.Add("UniversalRendererData.fallbackLoadingPS");
-
+        // Do not bind directly to UniversalRendererData.shaders here: the
+        // Unity 6000.7 / URP package assembly used by this project does not
+        // expose that member at compile time, despite it appearing in older
+        // package API documentation. The renderer construction below is the
+        // authoritative validation of its internal shader resources.
         var postShaders = rendererData.postProcessData.shaders;
+        var missingShaders = new System.Collections.Generic.List<string>();
         if (postShaders.subpixelMorphologicalAntialiasingPS == null)
             missingShaders.Add("PostProcessData.subpixelMorphologicalAntialiasingPS");
         if (postShaders.finalPostPassPS == null) missingShaders.Add("PostProcessData.finalPostPassPS");
