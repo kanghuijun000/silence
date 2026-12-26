@@ -134,6 +134,33 @@ public static class SilenceProjectSetup
             throw new BuildFailedException(
                 "SILENCE: URP Global Settings asset was not registered with Graphics Settings.");
 
+        // SILENCE creates VolumeProfile assets dynamically at runtime (global
+        // post-processing and per-floor color grading). URP's unused post-
+        // processing stripper only scans project VolumeProfiles at build time;
+        // it cannot see profiles created later by the game. Leaving this option
+        // enabled can strip shader resources required by those runtime profiles.
+        UnityEngine.Rendering.Universal.URPShaderStrippingSetting urpStripping = null;
+        foreach (var setting in globalSettings.settingsList)
+        {
+            if (setting is UnityEngine.Rendering.Universal.URPShaderStrippingSetting typedSetting)
+            {
+                urpStripping = typedSetting;
+                break;
+            }
+        }
+
+        if (urpStripping == null)
+            throw new BuildFailedException(
+                "SILENCE: URP Global Settings has no URPShaderStrippingSetting; runtime VolumeProfile shader preservation cannot be guaranteed.");
+
+        bool changedStripping = urpStripping.stripUnusedPostProcessingVariants;
+        urpStripping.stripUnusedPostProcessingVariants = false;
+        if (changedStripping)
+            Debug.LogWarning("[SILENCE URP SHADER STRIPPING] Disabled unused post-processing stripping because SILENCE creates VolumeProfiles at runtime.");
+        else
+            Debug.Log("[SILENCE URP SHADER STRIPPING] Runtime VolumeProfile variants are preserved.");
+
+        EditorUtility.SetDirty(globalSettings);
         AssetDatabase.SaveAssets();
         Debug.Log("[SILENCE URP GLOBAL SETTINGS] Registered " + globalSettings.name + ".");
     }
