@@ -111,12 +111,18 @@ public sealed class SilencePrototypeRechargeStation : MonoBehaviour
         if (stationRoot != null && spawnPositions != null && spawnPositions.Length > 1)
         {
             int nextIndex = (positionIndex + 1) % spawnPositions.Length;
-            var replacement = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            replacement.name = "Sensor Recharge Station";
-            replacement.transform.SetParent(stationRoot);
+            Mesh cubeMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            if (cubeMesh == null)
+                throw new System.InvalidOperationException(
+                    "WebGL에서 사용할 Unity 기본 Cube.fbx 메시를 불러오지 못했습니다.");
+
+            var replacement = new GameObject("Sensor Recharge Station",
+                typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
+            replacement.transform.SetParent(stationRoot, false);
             replacement.transform.position = spawnPositions[nextIndex];
             replacement.transform.localScale = new Vector3(1.25f, 0.42f, 1.25f);
-            replacement.GetComponent<Renderer>().sharedMaterial = stationMaterial;
+            replacement.GetComponent<MeshFilter>().sharedMesh = cubeMesh;
+            replacement.GetComponent<MeshRenderer>().sharedMaterial = stationMaterial;
             replacement.AddComponent<SilencePrototypeRechargeStation>()
                 .Configure(stationRoot, spawnPositions, stationMaterial, nextIndex);
         }
