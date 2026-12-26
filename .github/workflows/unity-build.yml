@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - rebuild/unity-urp
+      - fix/webgl-runtime-primitives
 
 permissions:
   contents: read
@@ -276,7 +277,8 @@ jobs:
     needs: build
     # Publish a validated PC build even if the independent Android matrix leg fails.
     # If WebGL itself failed, the required artifact download below still fails closed.
-    if: always() && needs.build.result != 'cancelled'
+    # Review branches may build and run browser tests, but must never replace the live Pages deployment.
+    if: github.ref == 'refs/heads/rebuild/unity-urp' && always() && needs.build.result != 'cancelled'
     permissions:
       contents: read
       pages: write
