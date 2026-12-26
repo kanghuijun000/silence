@@ -29,6 +29,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate WebGL smoke-test JavaScript syntax before Unity build
+        run: node --check Tools/webgl-smoke-test.cjs
+
       - name: Download licensed Korean UI font
         shell: bash
         run: |
