@@ -6,6 +6,7 @@ using UnityEditor.Rendering;
 using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using Object = UnityEngine.Object;
 using UnityEngine.SceneManagement;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
