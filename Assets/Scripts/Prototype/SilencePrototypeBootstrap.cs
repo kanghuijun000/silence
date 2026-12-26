@@ -1510,7 +1510,19 @@ public static class SilencePrototypeBootstrap
                 "런타임 재질 템플릿의 셰이더 참조가 빌드에서 누락되었습니다: " +
                 templatePath + ". Unity 빌드의 셰이더 포함 설정을 확인하세요.");
 
+        // Keep a runtime-only trace so the WebGL browser log identifies the
+        // exact Resources asset and shader immediately before native Material
+        // construction. Editor preflight cannot prove the player-side object
+        // graph is identical after shader stripping and serialization.
+        Debug.Log("[SILENCE MATERIAL TRACE] template=" + templatePath +
+            ", shader=" + shader.name +
+            ", shaderSupported=" + shader.isSupported +
+            ", templateInstance=" + template.GetInstanceID());
+
         var material = new Material(template);
+        if (material == null || material.shader == null)
+            throw new System.InvalidOperationException(
+                "런타임 재질 생성 후 셰이더가 유효하지 않습니다: " + templatePath);
         if (runtimeAssetOwner != null) runtimeAssetOwner.Register(material);
         material.enableInstancing = true;
         material.color = color;
