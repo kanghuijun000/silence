@@ -39,6 +39,8 @@ public static class SilenceProjectSetup
         if (QualitySettings.renderPipeline != GraphicsSettings.defaultRenderPipeline)
             throw new BuildFailedException("SILENCE: Quality Settings and Graphics Settings use different render pipelines.");
 
+        ValidateRuntimeRenderer();
+
         const string scenePath = "Assets/Scenes/SilencePrototype.unity";
         if (!System.IO.File.Exists(scenePath))
             throw new BuildFailedException("SILENCE: The startup scene file is missing: " + scenePath);
@@ -76,6 +78,73 @@ public static class SilenceProjectSetup
             throw new BuildFailedException("SILENCE: Strict landscape-only orientation settings were not applied.");
 
         ValidateProceduralNavigation();
+    }
+
+    private static void ValidateRuntimeRenderer()
+    {
+        var pipeline = GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+        if (pipeline == null)
+            throw new BuildFailedException("SILENCE: URP renderer preflight could not find the active pipeline asset.");
+
+        var rendererDataList = pipeline.rendererDataList;
+        if (rendererDataList.Length == 0 || rendererDataList[0] == null)
+            throw new BuildFailedException("SILENCE: URP pipeline has no valid renderer data at index 0.");
+
+        var rendererData = rendererDataList[0] as UniversalRendererData;
+        if (rendererData == null)
+            throw new BuildFailedException("SILENCE: URP renderer data at index 0 is not UniversalRendererData.");
+        if (rendererData.shaders == null)
+            throw new BuildFailedException("SILENCE: UniversalRendererData shader resource group is null.");
+        if (rendererData.postProcessData == null || rendererData.postProcessData.shaders == null)
+            throw new BuildFailedException("SILENCE: URP post-processing shader resource group is null.");
+
+        var missingShaders = new System.Collections.Generic.List<string>();
+        if (rendererData.shaders.blitPS == null) missingShaders.Add("UniversalRendererData.blitPS");
+        if (rendererData.shaders.copyDepthPS == null) missingShaders.Add("UniversalRendererData.copyDepthPS");
+        if (rendererData.shaders.samplingPS == null) missingShaders.Add("UniversalRendererData.samplingPS");
+        if (rendererData.shaders.fallbackErrorPS == null) missingShaders.Add("UniversalRendererData.fallbackErrorPS");
+        if (rendererData.shaders.fallbackLoadingPS == null) missingShaders.Add("UniversalRendererData.fallbackLoadingPS");
+
+        var postShaders = rendererData.postProcessData.shaders;
+        if (postShaders.subpixelMorphologicalAntialiasingPS == null)
+            missingShaders.Add("PostProcessData.subpixelMorphologicalAntialiasingPS");
+        if (postShaders.finalPostPassPS == null) missingShaders.Add("PostProcessData.finalPostPassPS");
+        if (postShaders.uberPostPS == null) missingShaders.Add("PostProcessData.uberPostPS");
+        if (postShaders.lutBuilderLdrPS == null) missingShaders.Add("PostProcessData.lutBuilderLdrPS");
+
+        if (missingShaders.Count > 0)
+            throw new BuildFailedException(
+                "SILENCE: URP renderer is missing required shader references: " +
+                string.Join(", ", missingShaders));
+
+        // Force the same renderer-construction path that the first runtime
+        // Camera activates. Capture Unity's native material/shader errors so
+        // they fail preflight instead of appearing only in the browser.
+        var rendererErrors = new System.Collections.Generic.List<string>();
+        Application.LogCallback captureRendererError = (condition, stackTrace, type) =>
+        {
+            if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
+                rendererErrors.Add(type + ": " + condition +
+                    (string.IsNullOrEmpty(stackTrace) ? string.Empty : "\\n" + stackTrace));
+        };
+
+        Application.logMessageReceived += captureRendererError;
+        try
+        {
+            if (pipeline.GetRenderer(0) == null)
+                throw new BuildFailedException("SILENCE: URP GetRenderer(0) returned null during preflight.");
+        }
+        finally
+        {
+            Application.logMessageReceived -= captureRendererError;
+        }
+
+        if (rendererErrors.Count > 0)
+            throw new BuildFailedException(
+                "SILENCE: URP renderer initialization logged errors before player build:\\n" +
+                string.Join("\\n", rendererErrors));
+
+        Debug.Log("[SILENCE URP PREFLIGHT] Renderer data, post-processing shaders, and renderer construction passed.");
     }
 
     private static void ValidateProceduralNavigation()
