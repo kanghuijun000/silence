@@ -39,6 +39,7 @@ public static class SilenceProjectSetup
         if (QualitySettings.renderPipeline != GraphicsSettings.defaultRenderPipeline)
             throw new BuildFailedException("SILENCE: Quality Settings and Graphics Settings use different render pipelines.");
 
+        EnsureUrpGlobalSettings();
         ValidateRuntimeRenderer();
 
         const string scenePath = "Assets/Scenes/SilencePrototype.unity";
@@ -80,6 +81,59 @@ public static class SilenceProjectSetup
         ValidateProceduralNavigation();
     }
 
+    private static void EnsureUrpGlobalSettings()
+    {
+        // URP 17 moved renderer-wide shaders out of UniversalRendererData and
+        // into IRenderPipelineGraphicsSettings stored by the URP Global Settings
+        // asset. In batch-mode CI the package postprocessor that normally creates
+        // this asset is not guaranteed to run before the first player build.
+        // Ensure it explicitly, using URP's own version-matched creation routine.
+        Type settingsType = typeof(UniversalRenderPipeline).Assembly.GetType(
+            "UnityEngine.Rendering.Universal.UniversalRenderPipelineGlobalSettings");
+        if (settingsType == null)
+            throw new BuildFailedException(
+                "SILENCE: URP Global Settings type was not found in the installed URP assembly.");
+
+        MethodInfo ensureMethod = settingsType.GetMethod(
+            "Ensure", BindingFlags.Static | BindingFlags.NonPublic);
+        if (ensureMethod == null)
+            throw new BuildFailedException(
+                "SILENCE: Installed URP version does not expose its Global Settings ensure routine.");
+
+        RenderPipelineGlobalSettings globalSettings;
+        try
+        {
+            globalSettings = ensureMethod.Invoke(null, new object[] { true }) as RenderPipelineGlobalSettings;
+        }
+        catch (TargetInvocationException exception)
+        {
+            throw new BuildFailedException(
+                "SILENCE: URP Global Settings initialization failed: " +
+                (exception.InnerException != null ? exception.InnerException.Message : exception.Message));
+        }
+
+        if (globalSettings == null)
+            throw new BuildFailedException(
+                "SILENCE: URP Global Settings asset could not be created or loaded.");
+
+        // Ensure() registers the asset through EditorGraphicsSettings. Verify
+        // that the exact object is now active before any renderer is constructed.
+        RenderPipelineGlobalSettings registered =
+            GraphicsSettings.GetSettingsForRenderPipeline<UniversalRenderPipeline>();
+        if (registered != globalSettings)
+        {
+            EditorGraphicsSettings.SetRenderPipelineGlobalSettingsAsset<UniversalRenderPipeline>(globalSettings);
+            registered = GraphicsSettings.GetSettingsForRenderPipeline<UniversalRenderPipeline>();
+        }
+
+        if (registered == null || registered != globalSettings)
+            throw new BuildFailedException(
+                "SILENCE: URP Global Settings asset was not registered with Graphics Settings.");
+
+        AssetDatabase.SaveAssets();
+        Debug.Log("[SILENCE URP GLOBAL SETTINGS] Registered " + globalSettings.name + ".");
+    }
+
     private static void ValidateRuntimeRenderer()
     {
         var pipeline = GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
@@ -95,6 +149,49 @@ public static class SilenceProjectSetup
             throw new BuildFailedException("SILENCE: URP renderer data at index 0 is not UniversalRendererData.");
         if (rendererData.postProcessData == null || rendererData.postProcessData.shaders == null)
             throw new BuildFailedException("SILENCE: URP post-processing shader resource group is null.");
+
+        // URP 17's UniversalRenderer constructor creates engine materials from
+        // these global shader containers. A valid renderer asset and PostProcessData
+        // are not sufficient: missing global shader references produce the exact
+        // null-Shader / LocalKeyword errors seen only after the first WebGL Camera.
+        var globalShaderErrors = new System.Collections.Generic.List<string>();
+        if (!GraphicsSettings.TryGetRenderPipelineSettings<UniversalRenderPipelineRuntimeShaders>(
+            out var runtimeShaders) || runtimeShaders == null)
+        {
+            globalShaderErrors.Add("UniversalRenderPipelineRuntimeShaders settings container");
+        }
+        else
+        {
+            if (runtimeShaders.coreBlitPS == null) globalShaderErrors.Add("RuntimeShaders.coreBlitPS");
+            if (runtimeShaders.blitHDROverlay == null) globalShaderErrors.Add("RuntimeShaders.blitHDROverlay");
+            if (runtimeShaders.samplingPS == null) globalShaderErrors.Add("RuntimeShaders.samplingPS");
+
+            PropertyInfo backdropProperty = typeof(UniversalRenderPipelineRuntimeShaders).GetProperty(
+                "uiBackdropFilterCompositePS", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (backdropProperty == null || backdropProperty.GetValue(runtimeShaders, null) == null)
+                globalShaderErrors.Add("RuntimeShaders.uiBackdropFilterCompositePS");
+        }
+
+        if (!GraphicsSettings.TryGetRenderPipelineSettings<UniversalRendererResources>(
+            out var rendererShaders) || rendererShaders == null)
+        {
+            globalShaderErrors.Add("UniversalRendererResources settings container");
+        }
+        else
+        {
+            if (rendererShaders.copyDepthPS == null) globalShaderErrors.Add("RendererResources.copyDepthPS");
+            if (rendererShaders.cameraMotionVector == null) globalShaderErrors.Add("RendererResources.cameraMotionVector");
+            if (rendererShaders.stencilDeferredPS == null) globalShaderErrors.Add("RendererResources.stencilDeferredPS");
+            if (rendererShaders.clusterDeferred == null) globalShaderErrors.Add("RendererResources.clusterDeferred");
+            if (rendererShaders.stencilDitherMaskSeedPS == null) globalShaderErrors.Add("RendererResources.stencilDitherMaskSeedPS");
+        }
+
+        if (globalShaderErrors.Count > 0)
+            throw new BuildFailedException(
+                "SILENCE: URP Global Settings is missing required renderer shader resources: " +
+                string.Join(", ", globalShaderErrors));
+
+        Debug.Log("[SILENCE URP GLOBAL SHADERS] Runtime and Universal Renderer shader containers passed.");
 
         // Do not bind directly to UniversalRendererData.shaders here: the
         // Unity 6000.7 / URP package assembly used by this project does not
