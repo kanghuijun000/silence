@@ -1516,8 +1516,7 @@ public static class SilencePrototypeBootstrap
         // graph is identical after shader stripping and serialization.
         Debug.Log("[SILENCE MATERIAL TRACE] template=" + templatePath +
             ", shader=" + shader.name +
-            ", shaderSupported=" + shader.isSupported +
-            ", templateInstance=" + template.GetInstanceID());
+            ", shaderSupported=" + shader.isSupported);
 
         var material = new Material(template);
         if (material == null || material.shader == null)
