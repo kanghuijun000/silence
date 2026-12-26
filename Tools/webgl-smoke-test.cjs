@@ -29,6 +29,7 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
 (async () => {
   let browser;
   let page = null;
+  let stage = "page-load";
   const errors = [];
   try {
     let serverReady = false;
@@ -48,9 +49,14 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
         "--disable-dev-shm-usage"]
     });
     page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
-    page.on("pageerror", error => errors.push("pageerror: " + error.message));
+    page.on("pageerror", error => errors.push("[" + stage + "] pageerror: " + error.message));
     page.on("console", message => {
-      if (message.type() === "error") errors.push("console: " + message.text());
+      const messageText = message.text();
+      if (message.type() === "error") {
+        errors.push("[" + stage + "] console: " + messageText);
+      } else if (messageText.includes("[SILENCE MATERIAL TRACE]")) {
+        console.log("[WEBGL UNITY TRACE] [" + stage + "] " + messageText);
+      }
     });
     page.on("requestfailed", request => {
       const failure = request.failure();
@@ -66,6 +72,7 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
       return loading && getComputedStyle(loading).display === "none";
     }, null, { timeout: 30000 });
 
+    stage = "title-screen";
     const canvas = page.locator("#unity-canvas");
     const bounds = await canvas.boundingBox();
     const dimensions = await canvas.evaluate(element => ({ width: element.width, height: element.height }));
@@ -76,6 +83,8 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
     // Let the initial Unity frame settle before recording the actual title screen.
     await delay(1500);
     const titleScreen = await page.screenshot();
+    if (errors.length)
+      throw new Error("Browser errors before Start was pressed:\\n" + errors.join("\\n"));
     const startX = bounds.x + bounds.width * 0.5;
     const startY = bounds.y + bounds.height * 0.69;
     console.log("[WEBGL SMOKE] Start-button target: " + JSON.stringify({
@@ -87,11 +96,13 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
     // A single screenshot can catch Unity's transient clear/loading frame.
     // Require the title-screen region to remain changed for three consecutive
     // samples before treating it as gameplay.
+    stage = "start-click";
     for (let attempt = 0; attempt < 3; attempt++) {
       await page.mouse.click(startX, startY);
       await delay(350);
     }
 
+    stage = "game-startup";
     let gameScreen = null;
     let startChange = 0;
     let consecutiveGameplayFrames = 0;
@@ -118,6 +129,7 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
     }
     console.log("[WEBGL SMOKE] Stable gameplay screen confirmed across three consecutive frames; screen change " +
       (startChange * 100).toFixed(1) + "%.");
+    stage = "movement";
     await page.keyboard.down("w");
     await delay(1800);
     await page.keyboard.up("w");
