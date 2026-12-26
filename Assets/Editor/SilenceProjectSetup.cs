@@ -279,17 +279,33 @@ public static class SilenceProjectSetup
         // expose that member at compile time, despite it appearing in older
         // package API documentation. The renderer construction below is the
         // authoritative validation of its internal shader resources.
+        // Validate every serialized Shader field, not only the four previously
+        // sampled fields. URP constructs materials for the complete post-process
+        // resource set when the renderer is created, including passes that are
+        // inactive in the current Volume stack.
         var postShaders = rendererData.postProcessData.shaders;
         var missingShaders = new System.Collections.Generic.List<string>();
-        if (postShaders.subpixelMorphologicalAntialiasingPS == null)
-            missingShaders.Add("PostProcessData.subpixelMorphologicalAntialiasingPS");
-        if (postShaders.finalPostPassPS == null) missingShaders.Add("PostProcessData.finalPostPassPS");
-        if (postShaders.uberPostPS == null) missingShaders.Add("PostProcessData.uberPostPS");
-        if (postShaders.lutBuilderLdrPS == null) missingShaders.Add("PostProcessData.lutBuilderLdrPS");
+        foreach (FieldInfo field in postShaders.GetType().GetFields(
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+        {
+            if (!typeof(Shader).IsAssignableFrom(field.FieldType))
+                continue;
+
+            Shader shader = field.GetValue(postShaders) as Shader;
+            if (shader == null)
+            {
+                missingShaders.Add("PostProcessData." + field.Name);
+                continue;
+            }
+
+            Debug.Log("[SILENCE URP POST SHADER] " + field.Name +
+                " -> " + AssetDatabase.GetAssetPath(shader) +
+                " (supported=" + shader.isSupported + ")");
+        }
 
         if (missingShaders.Count > 0)
             throw new BuildFailedException(
-                "SILENCE: URP renderer is missing required shader references: " +
+                "SILENCE: URP PostProcessData has missing shader references: " +
                 string.Join(", ", missingShaders));
 
         // Force the same renderer-construction path that the first runtime
