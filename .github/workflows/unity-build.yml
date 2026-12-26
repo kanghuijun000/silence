@@ -262,8 +262,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Upload WebGL build artifact
-        if: matrix.targetPlatform == 'WebGL'
+      - name: Upload WebGL build artifact (including failed smoke-test builds for diagnosis)
+        if: always() && matrix.targetPlatform == 'WebGL'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifactName }}
