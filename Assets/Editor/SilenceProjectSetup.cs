@@ -85,6 +85,44 @@ public static class SilenceProjectSetup
         ValidateProceduralNavigation();
     }
 
+    private static object GetMemberValue(object target, string memberName)
+    {
+        if (target == null) return null;
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        for (Type type = target.GetType(); type != null; type = type.BaseType)
+        {
+            PropertyInfo property = type.GetProperty(memberName, flags | BindingFlags.DeclaredOnly);
+            if (property != null && property.GetIndexParameters().Length == 0)
+                return property.GetValue(target, null);
+            FieldInfo field = type.GetField(memberName, flags | BindingFlags.DeclaredOnly);
+            if (field != null)
+                return field.GetValue(target);
+        }
+        return null;
+    }
+
+    private static void SetMemberValue(object target, string memberName, object value)
+    {
+        if (target == null) throw new ArgumentNullException("target");
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        for (Type type = target.GetType(); type != null; type = type.BaseType)
+        {
+            PropertyInfo property = type.GetProperty(memberName, flags | BindingFlags.DeclaredOnly);
+            if (property != null && property.GetIndexParameters().Length == 0 && property.CanWrite)
+            {
+                property.SetValue(target, value, null);
+                return;
+            }
+            FieldInfo field = type.GetField(memberName, flags | BindingFlags.DeclaredOnly);
+            if (field != null && !field.IsInitOnly)
+            {
+                field.SetValue(target, value);
+                return;
+            }
+        }
+        throw new MissingMemberException(target.GetType().FullName, memberName);
+    }
+
     private static void EnsureUrpGlobalSettings()
     {
         // URP 17 moved renderer-wide shaders out of UniversalRendererData and
@@ -134,17 +172,23 @@ public static class SilenceProjectSetup
             throw new BuildFailedException(
                 "SILENCE: URP Global Settings asset was not registered with Graphics Settings.");
 
-        // SILENCE creates VolumeProfile assets dynamically at runtime (global
-        // post-processing and per-floor color grading). URP's unused post-
-        // processing stripper only scans project VolumeProfiles at build time;
-        // it cannot see profiles created later by the game. Leaving this option
-        // enabled can strip shader resources required by those runtime profiles.
-        UnityEngine.Rendering.Universal.URPShaderStrippingSetting urpStripping = null;
-        foreach (var setting in globalSettings.settingsList)
+        // SILENCE creates VolumeProfiles dynamically at runtime. URP's
+        // unused post-processing stripper cannot discover those profiles at
+        // build time, so preserve their variants. RenderPipelineGlobalSettings
+        // exposes its settings collection as a non-public member in this Unity
+        // version; inspect it reflectively instead of compiling against it.
+        object settingsCollection = GetMemberValue(globalSettings, "settingsList");
+        var settingsEnumerable = settingsCollection as System.Collections.IEnumerable;
+        if (settingsEnumerable == null)
+            throw new BuildFailedException(
+                "SILENCE: Could not read URP Global Settings entries; runtime VolumeProfile shader preservation cannot be verified.");
+
+        object urpStripping = null;
+        foreach (object setting in settingsEnumerable)
         {
-            if (setting is UnityEngine.Rendering.Universal.URPShaderStrippingSetting typedSetting)
+            if (setting != null && setting.GetType().Name == "URPShaderStrippingSetting")
             {
-                urpStripping = typedSetting;
+                urpStripping = setting;
                 break;
             }
         }
@@ -153,8 +197,14 @@ public static class SilenceProjectSetup
             throw new BuildFailedException(
                 "SILENCE: URP Global Settings has no URPShaderStrippingSetting; runtime VolumeProfile shader preservation cannot be guaranteed.");
 
-        bool changedStripping = urpStripping.stripUnusedPostProcessingVariants;
-        urpStripping.stripUnusedPostProcessingVariants = false;
+        object stripValue = GetMemberValue(urpStripping, "stripUnusedPostProcessingVariants");
+        if (!(stripValue is bool))
+            throw new BuildFailedException(
+                "SILENCE: Could not read URP unused post-processing stripping setting.");
+
+        bool changedStripping = (bool)stripValue;
+        if (changedStripping)
+            SetMemberValue(urpStripping, "stripUnusedPostProcessingVariants", false);
         if (changedStripping)
             Debug.LogWarning("[SILENCE URP SHADER STRIPPING] Disabled unused post-processing stripping because SILENCE creates VolumeProfiles at runtime.");
         else
