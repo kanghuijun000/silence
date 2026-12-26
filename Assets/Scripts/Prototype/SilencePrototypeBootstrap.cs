@@ -1269,22 +1269,23 @@ public static class SilencePrototypeBootstrap
         }
         else
         {
-            visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            visual.name = "Temporary monster visual - replace with Resources/Silence/Characters/Monster";
-            visual.transform.SetParent(monster.transform);
+            // Build the fallback from explicit components rather than
+            // GameObject.CreatePrimitive, which implicitly adds CapsuleCollider
+            // and creates a temporary default material. Those implicit paths
+            // are not safe when WebGL managed/native stripping is enabled.
+            Mesh capsuleMesh = Resources.GetBuiltinResource<Mesh>("Capsule.fbx");
+            if (capsuleMesh == null)
+                throw new System.InvalidOperationException(
+                    "WebGL에서 사용할 Unity 기본 Capsule.fbx 메시를 불러오지 못했습니다.");
+
+            visual = new GameObject(
+                "Temporary monster visual - replace with Resources/Silence/Characters/Monster",
+                typeof(MeshFilter), typeof(MeshRenderer));
+            visual.transform.SetParent(monster.transform, false);
             visual.transform.localPosition = new Vector3(0, 1f, 0);
-            var temporaryCollider = visual.GetComponent<Collider>();
-            if (temporaryCollider != null)
-            {
-                // The same bootstrap runs in Editor preflight and in Play Mode.
-                // Destroy is deferred at runtime, but forbidden in Edit Mode.
-                if (Application.isPlaying)
-                    Object.Destroy(temporaryCollider);
-                else
-                    Object.DestroyImmediate(temporaryCollider);
-            }
+            visual.GetComponent<MeshFilter>().sharedMesh = capsuleMesh;
             var material = MakeMaterial(new Color(0.12f, 0.035f, 0.04f), 0.75f);
-            visual.GetComponent<Renderer>().sharedMaterial = material;
+            visual.GetComponent<MeshRenderer>().sharedMaterial = material;
         }
 
         var agent = monster.AddComponent<UnityEngine.AI.NavMeshAgent>();
@@ -1465,12 +1466,22 @@ public static class SilencePrototypeBootstrap
 
     private static GameObject CreateBlock(string name, Vector3 position, Vector3 scale, Material material, Transform parent)
     {
-        var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        block.name = name;
-        block.transform.SetParent(parent);
+        // Do not use GameObject.CreatePrimitive here. It creates a temporary
+        // built-in material and adds its collider through Unity's native
+        // primitive factory. Both paths can be stripped/unavailable in WebGL.
+        // Construct the object explicitly and assign the project's retained
+        // runtime material before it can be rendered.
+        Mesh cubeMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+        if (cubeMesh == null)
+            throw new System.InvalidOperationException(
+                "WebGL에서 사용할 Unity 기본 Cube.fbx 메시를 불러오지 못했습니다.");
+
+        var block = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
+        block.transform.SetParent(parent, false);
         block.transform.position = position;
         block.transform.localScale = scale;
-        block.GetComponent<Renderer>().sharedMaterial = material;
+        block.GetComponent<MeshFilter>().sharedMesh = cubeMesh;
+        block.GetComponent<MeshRenderer>().sharedMaterial = material;
         return block;
     }
 
