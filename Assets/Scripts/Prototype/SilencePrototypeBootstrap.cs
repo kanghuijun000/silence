@@ -1220,8 +1220,78 @@ public static class SilencePrototypeBootstrap
                 "Gameplay state or time scale changed before startup validation completed.");
     }
 
+    private static void ValidateRuntimeRendererResources()
+    {
+        var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        if (pipeline == null)
+            throw new InvalidOperationException("[SILENCE RUNTIME URP CHECK] Active render pipeline is not Universal RP.");
+
+        var rendererDataList = pipeline.rendererDataList;
+        if (rendererDataList == null || rendererDataList.Length == 0 ||
+            !(rendererDataList[0] is UniversalRendererData rendererData))
+            throw new InvalidOperationException("[SILENCE RUNTIME URP CHECK] Active UniversalRendererData is missing.");
+
+        var missing = new List<string>();
+        if (!GraphicsSettings.TryGetRenderPipelineSettings<UniversalRenderPipelineRuntimeShaders>(out var runtimeShaders) ||
+            runtimeShaders == null)
+        {
+            missing.Add("UniversalRenderPipelineRuntimeShaders container");
+        }
+        else
+        {
+            if (runtimeShaders.coreBlitPS == null) missing.Add("RuntimeShaders.coreBlitPS");
+            if (runtimeShaders.blitHDROverlay == null) missing.Add("RuntimeShaders.blitHDROverlay");
+            if (runtimeShaders.samplingPS == null) missing.Add("RuntimeShaders.samplingPS");
+
+            var backdropProperty = typeof(UniversalRenderPipelineRuntimeShaders).GetProperty(
+                "uiBackdropFilterCompositePS",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic);
+            if (backdropProperty == null || backdropProperty.GetValue(runtimeShaders, null) as Shader == null)
+                missing.Add("RuntimeShaders.uiBackdropFilterCompositePS");
+        }
+
+        if (!GraphicsSettings.TryGetRenderPipelineSettings<UniversalRendererResources>(out var rendererResources) ||
+            rendererResources == null)
+        {
+            missing.Add("UniversalRendererResources container");
+        }
+        else
+        {
+            if (rendererResources.copyDepthPS == null) missing.Add("RendererResources.copyDepthPS");
+            if (rendererResources.cameraMotionVector == null) missing.Add("RendererResources.cameraMotionVector");
+            if (rendererResources.stencilDeferredPS == null) missing.Add("RendererResources.stencilDeferredPS");
+            if (rendererResources.clusterDeferred == null) missing.Add("RendererResources.clusterDeferred");
+            if (rendererResources.stencilDitherMaskSeedPS == null) missing.Add("RendererResources.stencilDitherMaskSeedPS");
+        }
+
+        if (rendererData.postProcessData == null || rendererData.postProcessData.shaders == null)
+        {
+            missing.Add("UniversalRendererData.postProcessData.shaders");
+        }
+        else
+        {
+            object shaders = rendererData.postProcessData.shaders;
+            foreach (var field in shaders.GetType().GetFields(
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic))
+            {
+                if (typeof(Shader).IsAssignableFrom(field.FieldType) && field.GetValue(shaders) == null)
+                    missing.Add("PostProcessData." + field.Name);
+            }
+        }
+
+        if (missing.Count > 0)
+            throw new InvalidOperationException(
+                "[SILENCE RUNTIME URP CHECK] Missing runtime shader references: " +
+                string.Join(", ", missing));
+
+        Debug.Log("[SILENCE RUNTIME URP CHECK] Active pipeline, renderer data, global renderer shaders, and all post-process shader references are non-null before the first gameplay Camera is created.");
+    }
+
     public static GameObject BuildPlayer(Transform root)
     {
+        ValidateRuntimeRendererResources();
         var player = new GameObject("Player");
         player.transform.SetParent(root);
         player.transform.position = new Vector3(0, 4.25f, -7.0f);

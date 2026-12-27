@@ -287,6 +287,12 @@ public static class SilenceProjectSetup
         EnsureShaderAlwaysIncluded(rendererShaders.clusterDeferred);
         EnsureShaderAlwaysIncluded(rendererShaders.stencilDitherMaskSeedPS);
 
+        // URP package revisions add shader references to these containers over time.
+        // Preserve every direct Shader field/property, not only the fields known to this patch.
+        EnsureShaderMembersIncluded(runtimeShaders, "UniversalRenderPipelineRuntimeShaders");
+        EnsureShaderMembersIncluded(rendererShaders, "UniversalRendererResources");
+        EnsureShaderMembersIncluded(rendererData, "UniversalRendererData");
+
         Debug.Log("[SILENCE URP GLOBAL SHADERS] Runtime and Universal Renderer shader containers passed; all constructor shaders are explicitly retained.");
 
         // Do not bind directly to UniversalRendererData.shaders here: the
@@ -499,6 +505,60 @@ public static class SilenceProjectSetup
 
         ValidateShaderAlwaysIncluded(lit);
         ValidateShaderAlwaysIncluded(unlit);
+    }
+
+    private static void EnsureShaderMembersIncluded(object source, string owner)
+    {
+        if (source == null)
+            throw new BuildFailedException("SILENCE: Cannot inspect null shader container: " + owner);
+
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        Type type = source.GetType();
+        foreach (FieldInfo field in type.GetFields(flags))
+        {
+            if (!typeof(Shader).IsAssignableFrom(field.FieldType))
+                continue;
+
+            Shader shader = field.GetValue(source) as Shader;
+            if (shader == null)
+            {
+                Debug.LogWarning("[SILENCE URP SHADER MEMBER] " + owner + "." + field.Name + " is null.");
+                continue;
+            }
+
+            EnsureShaderAlwaysIncluded(shader);
+            Debug.Log("[SILENCE URP SHADER MEMBER] " + owner + "." + field.Name +
+                " -> " + shader.name + " (supported=" + shader.isSupported + ").");
+        }
+
+        foreach (PropertyInfo property in type.GetProperties(flags))
+        {
+            if (!typeof(Shader).IsAssignableFrom(property.PropertyType) ||
+                !property.CanRead || property.GetIndexParameters().Length != 0)
+                continue;
+
+            Shader shader;
+            try
+            {
+                shader = property.GetValue(source, null) as Shader;
+            }
+            catch (Exception exception)
+            {
+                throw new BuildFailedException(
+                    "SILENCE: Could not inspect shader property " + owner + "." +
+                    property.Name + ": " + exception.Message);
+            }
+
+            if (shader == null)
+            {
+                Debug.LogWarning("[SILENCE URP SHADER MEMBER] " + owner + "." + property.Name + " is null.");
+                continue;
+            }
+
+            EnsureShaderAlwaysIncluded(shader);
+            Debug.Log("[SILENCE URP SHADER MEMBER] " + owner + "." + property.Name +
+                " -> " + shader.name + " (supported=" + shader.isSupported + ").");
+        }
     }
 
     private static void EnsureShaderAlwaysIncluded(Shader shader)
