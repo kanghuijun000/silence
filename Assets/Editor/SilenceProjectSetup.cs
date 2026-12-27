@@ -272,7 +272,21 @@ public static class SilenceProjectSetup
                 "SILENCE: URP Global Settings is missing required renderer shader resources: " +
                 string.Join(", ", globalShaderErrors));
 
-        Debug.Log("[SILENCE URP GLOBAL SHADERS] Runtime and Universal Renderer shader containers passed.");
+        // The first runtime Camera constructs these engine materials inside
+        // UniversalRenderer. Editor-side references alone do not prove that the
+        // player build retained the shader assets, so explicitly preserve every
+        // shader consumed by that constructor in Always Included Shaders.
+        EnsureShaderAlwaysIncluded(runtimeShaders.coreBlitPS);
+        EnsureShaderAlwaysIncluded(runtimeShaders.blitHDROverlay);
+        EnsureShaderAlwaysIncluded(runtimeShaders.samplingPS);
+        EnsureShaderAlwaysIncluded(backdropProperty.GetValue(runtimeShaders, null) as Shader);
+        EnsureShaderAlwaysIncluded(rendererShaders.copyDepthPS);
+        EnsureShaderAlwaysIncluded(rendererShaders.cameraMotionVector);
+        EnsureShaderAlwaysIncluded(rendererShaders.stencilDeferredPS);
+        EnsureShaderAlwaysIncluded(rendererShaders.clusterDeferred);
+        EnsureShaderAlwaysIncluded(rendererShaders.stencilDitherMaskSeedPS);
+
+        Debug.Log("[SILENCE URP GLOBAL SHADERS] Runtime and Universal Renderer shader containers passed; all constructor shaders are explicitly retained.");
 
         // Do not bind directly to UniversalRendererData.shaders here: the
         // Unity 6000.7 / URP package assembly used by this project does not
@@ -298,9 +312,13 @@ public static class SilenceProjectSetup
                 continue;
             }
 
+            // Runtime VolumeProfiles are generated from code after the player
+            // starts; keep every referenced post-process shader in the player
+            // rather than relying solely on build-time profile discovery.
+            EnsureShaderAlwaysIncluded(shader);
             Debug.Log("[SILENCE URP POST SHADER] " + field.Name +
                 " -> " + AssetDatabase.GetAssetPath(shader) +
-                " (supported=" + shader.isSupported + ")");
+                " (supported=" + shader.isSupported + ", alwaysIncluded=true)");
         }
 
         if (missingShaders.Count > 0)
