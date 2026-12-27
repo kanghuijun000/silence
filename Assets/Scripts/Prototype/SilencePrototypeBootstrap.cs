@@ -1220,6 +1220,42 @@ public static class SilencePrototypeBootstrap
                 "Gameplay state or time scale changed before startup validation completed.");
     }
 
+    private static void EnsureRuntimeGlobalSettings()
+    {
+        bool hasRuntimeShaders =
+            GraphicsSettings.TryGetRenderPipelineSettings<UniversalRenderPipelineRuntimeShaders>(
+                out var runtimeShaders) && runtimeShaders != null;
+        bool hasRendererResources =
+            GraphicsSettings.TryGetRenderPipelineSettings<UniversalRendererResources>(
+                out var rendererResources) && rendererResources != null;
+
+        if (hasRuntimeShaders && hasRendererResources)
+            return;
+
+        // GraphicsSettings registrations can be absent from a player built from a
+        // freshly generated CI project. Load the same serialized URP settings from
+        // Resources and activate them before the first gameplay Camera is created.
+        RenderPipelineGlobalSettings globalSettings =
+            Resources.Load<RenderPipelineGlobalSettings>(
+                "Silence/UniversalRenderPipelineGlobalSettings");
+        if (globalSettings == null)
+            throw new InvalidOperationException(
+                "[SILENCE URP GLOBAL SETTINGS] Runtime Resources asset is missing.");
+
+        if (!GraphicsSettings.TrySetCurrentRenderPipelineGlobalSettings(globalSettings))
+            throw new InvalidOperationException(
+                "[SILENCE URP GLOBAL SETTINGS] Unity rejected the packaged URP Global Settings asset.");
+
+        if (!GraphicsSettings.TryGetRenderPipelineSettings<UniversalRenderPipelineRuntimeShaders>(
+                out runtimeShaders) || runtimeShaders == null ||
+            !GraphicsSettings.TryGetRenderPipelineSettings<UniversalRendererResources>(
+                out rendererResources) || rendererResources == null)
+            throw new InvalidOperationException(
+                "[SILENCE URP GLOBAL SETTINGS] Activated asset did not provide both required shader containers.");
+
+        Debug.Log("[SILENCE URP GLOBAL SETTINGS] Packaged URP Global Settings activated before gameplay camera creation.");
+    }
+
     private static void ValidateRuntimeRendererResources()
     {
         var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
@@ -1291,6 +1327,7 @@ public static class SilencePrototypeBootstrap
 
     public static GameObject BuildPlayer(Transform root)
     {
+        EnsureRuntimeGlobalSettings();
         ValidateRuntimeRendererResources();
         var player = new GameObject("Player");
         player.transform.SetParent(root);

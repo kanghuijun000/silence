@@ -210,8 +210,48 @@ public static class SilenceProjectSetup
         else
             Debug.Log("[SILENCE URP SHADER STRIPPING] Runtime VolumeProfile variants are preserved.");
 
+        // The player must be able to recover the exact URP global settings asset
+        // even if the build's GraphicsSettings registration is not serialized into
+        // the WebGL player. Keep a Resources copy so runtime can explicitly activate it.
+        const string runtimeGlobalSettingsPath =
+            "Assets/Resources/Silence/UniversalRenderPipelineGlobalSettings.asset";
+        EnsureFolder("Assets/Resources");
+        EnsureFolder("Assets/Resources/Silence");
+        string registeredGlobalSettingsPath = AssetDatabase.GetAssetPath(globalSettings);
+        if (string.IsNullOrEmpty(registeredGlobalSettingsPath))
+            throw new BuildFailedException("SILENCE: URP Global Settings has no persistent asset path.");
+        if (registeredGlobalSettingsPath != runtimeGlobalSettingsPath)
+        {
+            RenderPipelineGlobalSettings runtimeGlobalSettings =
+                AssetDatabase.LoadAssetAtPath<RenderPipelineGlobalSettings>(runtimeGlobalSettingsPath);
+            if (runtimeGlobalSettings == null)
+            {
+                if (System.IO.File.Exists(runtimeGlobalSettingsPath) ||
+                    !AssetDatabase.CopyAsset(registeredGlobalSettingsPath, runtimeGlobalSettingsPath))
+                    throw new BuildFailedException(
+                        "SILENCE: Could not create the runtime Resources copy of URP Global Settings.");
+                AssetDatabase.ImportAsset(runtimeGlobalSettingsPath, ImportAssetOptions.ForceSynchronousImport);
+                runtimeGlobalSettings =
+                    AssetDatabase.LoadAssetAtPath<RenderPipelineGlobalSettings>(runtimeGlobalSettingsPath);
+            }
+            else
+            {
+                EditorUtility.CopySerialized(globalSettings, runtimeGlobalSettings);
+                EditorUtility.SetDirty(runtimeGlobalSettings);
+            }
+
+            if (runtimeGlobalSettings == null ||
+                runtimeGlobalSettings.GetType() != globalSettings.GetType())
+                throw new BuildFailedException(
+                    "SILENCE: Runtime Resources copy of URP Global Settings has the wrong type.");
+            Debug.Log("[SILENCE URP GLOBAL SETTINGS RESOURCE] " +
+                registeredGlobalSettingsPath + " -> " + runtimeGlobalSettingsPath +
+                " (runtime fallback asset verified).");
+        }
+
         EditorUtility.SetDirty(globalSettings);
         AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         Debug.Log("[SILENCE URP GLOBAL SETTINGS] Registered " + globalSettings.name + ".");
     }
 
