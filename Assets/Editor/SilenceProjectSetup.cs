@@ -236,6 +236,7 @@ public static class SilenceProjectSetup
         // are not sufficient: missing global shader references produce the exact
         // null-Shader / LocalKeyword errors seen only after the first WebGL Camera.
         var globalShaderErrors = new System.Collections.Generic.List<string>();
+        PropertyInfo backdropProperty = null;
         if (!GraphicsSettings.TryGetRenderPipelineSettings<UniversalRenderPipelineRuntimeShaders>(
             out var runtimeShaders) || runtimeShaders == null)
         {
@@ -247,7 +248,7 @@ public static class SilenceProjectSetup
             if (runtimeShaders.blitHDROverlay == null) globalShaderErrors.Add("RuntimeShaders.blitHDROverlay");
             if (runtimeShaders.samplingPS == null) globalShaderErrors.Add("RuntimeShaders.samplingPS");
 
-            PropertyInfo backdropProperty = typeof(UniversalRenderPipelineRuntimeShaders).GetProperty(
+            backdropProperty = typeof(UniversalRenderPipelineRuntimeShaders).GetProperty(
                 "uiBackdropFilterCompositePS", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             if (backdropProperty == null || backdropProperty.GetValue(runtimeShaders, null) == null)
                 globalShaderErrors.Add("RuntimeShaders.uiBackdropFilterCompositePS");
