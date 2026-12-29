@@ -12,7 +12,9 @@ permissions:
 
 concurrency:
   group: silence-unity-build-${{ github.ref }}
-  cancel-in-progress: false
+  # Superseded review-branch builds are cancelled so the newest diagnostic result runs first.
+  # Keep release-branch runs intact once deployment validation begins.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/rebuild/unity-urp' }}
 
 jobs:
   build:
