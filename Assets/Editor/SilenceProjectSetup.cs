@@ -277,6 +277,7 @@ public static class SilenceProjectSetup
         // null-Shader / LocalKeyword errors seen only after the first WebGL Camera.
         var globalShaderErrors = new System.Collections.Generic.List<string>();
         PropertyInfo backdropProperty = null;
+        PropertyInfo coreBlitColorAndDepthProperty = null;
         if (!GraphicsSettings.TryGetRenderPipelineSettings<UniversalRenderPipelineRuntimeShaders>(
             out var runtimeShaders) || runtimeShaders == null)
         {
@@ -287,6 +288,12 @@ public static class SilenceProjectSetup
             if (runtimeShaders.coreBlitPS == null) globalShaderErrors.Add("RuntimeShaders.coreBlitPS");
             if (runtimeShaders.blitHDROverlay == null) globalShaderErrors.Add("RuntimeShaders.blitHDROverlay");
             if (runtimeShaders.samplingPS == null) globalShaderErrors.Add("RuntimeShaders.samplingPS");
+
+            coreBlitColorAndDepthProperty = typeof(UniversalRenderPipelineRuntimeShaders).GetProperty(
+                "coreBlitColorAndDepthPS", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (coreBlitColorAndDepthProperty == null ||
+                coreBlitColorAndDepthProperty.GetValue(runtimeShaders, null) as Shader == null)
+                globalShaderErrors.Add("RuntimeShaders.coreBlitColorAndDepthPS");
 
             backdropProperty = typeof(UniversalRenderPipelineRuntimeShaders).GetProperty(
                 "uiBackdropFilterCompositePS", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
@@ -320,6 +327,7 @@ public static class SilenceProjectSetup
         EnsureShaderAlwaysIncluded(runtimeShaders.coreBlitPS);
         EnsureShaderAlwaysIncluded(runtimeShaders.blitHDROverlay);
         EnsureShaderAlwaysIncluded(runtimeShaders.samplingPS);
+        EnsureShaderAlwaysIncluded(coreBlitColorAndDepthProperty.GetValue(runtimeShaders, null) as Shader);
         EnsureShaderAlwaysIncluded(backdropProperty.GetValue(runtimeShaders, null) as Shader);
         EnsureShaderAlwaysIncluded(rendererShaders.copyDepthPS);
         EnsureShaderAlwaysIncluded(rendererShaders.cameraMotionVector);
@@ -373,9 +381,10 @@ public static class SilenceProjectSetup
                 "SILENCE: URP PostProcessData has missing shader references: " +
                 string.Join(", ", missingShaders));
 
-        // Force the same renderer-construction path that the first runtime
-        // Camera activates. Capture Unity's native material/shader errors so
-        // they fail preflight instead of appearing only in the browser.
+        // Instantiate the renderer object in the Editor and capture native
+        // material/shader errors from that path. This does NOT initialize the
+        // complete ScriptableRenderPipeline or execute the first Camera render;
+        // the WebGL browser test remains authoritative for player initialization.
         var rendererErrors = new System.Collections.Generic.List<string>();
         Application.LogCallback captureRendererError = (condition, stackTrace, type) =>
         {
@@ -400,7 +409,7 @@ public static class SilenceProjectSetup
                 "SILENCE: URP renderer initialization logged errors before player build:\\n" +
                 string.Join("\\n", rendererErrors));
 
-        Debug.Log("[SILENCE URP PREFLIGHT] Renderer data, post-processing shaders, and renderer construction passed.");
+        Debug.Log("[SILENCE URP PREFLIGHT] Renderer data, post-processing shaders, and Editor renderer-object construction passed; player pipeline initialization still requires browser verification.");
     }
 
     private static void ValidateProceduralNavigation()

@@ -49,13 +49,19 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
         "--disable-dev-shm-usage"]
     });
     page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
-    page.on("pageerror", error => errors.push("[" + stage + "] pageerror: " + error.message));
+    page.on("pageerror", error => errors.push("[" + stage + "] pageerror: " + (error.stack || error.message)));
     page.on("console", message => {
       const messageText = message.text();
+      const location = message.location();
+      const source = location && location.url
+        ? " @ " + location.url + ":" + location.lineNumber + ":" + location.columnNumber
+        : "";
       if (message.type() === "error") {
-        errors.push("[" + stage + "] console: " + messageText);
-      } else if (messageText.includes("[SILENCE MATERIAL TRACE]")) {
-        console.log("[WEBGL UNITY TRACE] [" + stage + "] " + messageText);
+        errors.push("[" + stage + "] console: " + messageText + source);
+      } else if (messageText.includes("[SILENCE MATERIAL TRACE]") ||
+                 messageText.includes("[SILENCE URP") ||
+                 messageText.includes("[SILENCE RUNTIME URP")) {
+        console.log("[WEBGL UNITY TRACE] [" + stage + "] " + messageText + source);
       }
     });
     page.on("requestfailed", request => {
@@ -93,14 +99,11 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
         width: Math.round(bounds.width), height: Math.round(bounds.height) }
     }));
 
-    // A single screenshot can catch Unity's transient clear/loading frame.
-    // Require the title-screen region to remain changed for three consecutive
-    // samples before treating it as gameplay.
+    // Simulate one real user gesture. Repeated synthetic clicks during the
+    // loading transition obscure the actual startup path and pointer-lock timing.
     stage = "start-click";
-    for (let attempt = 0; attempt < 3; attempt++) {
-      await page.mouse.click(startX, startY);
-      await delay(350);
-    }
+    await page.mouse.click(startX, startY);
+    await delay(350);
 
     stage = "game-startup";
     let gameScreen = null;

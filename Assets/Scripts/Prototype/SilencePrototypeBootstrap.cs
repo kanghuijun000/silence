@@ -1230,7 +1230,10 @@ public static class SilencePrototypeBootstrap
                 out var rendererResources) && rendererResources != null;
 
         if (hasRuntimeShaders && hasRendererResources)
+        {
+            Debug.Log("[SILENCE URP GLOBAL SETTINGS] Existing GraphicsSettings shader containers detected; packaged fallback was not activated.");
             return;
+        }
 
         // GraphicsSettings registrations can be absent from a player built from a
         // freshly generated CI project. Load the same serialized URP settings from
@@ -1256,6 +1259,51 @@ public static class SilencePrototypeBootstrap
         Debug.Log("[SILENCE URP GLOBAL SETTINGS] Packaged URP Global Settings activated before gameplay camera creation.");
     }
 
+    private static void LogRuntimeShaderReferences(object source, string owner)
+    {
+        if (source == null)
+        {
+            Debug.LogError("[SILENCE URP RUNTIME SHADER] " + owner + " container is null.");
+            return;
+        }
+
+        const System.Reflection.BindingFlags flags =
+            System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.Public |
+            System.Reflection.BindingFlags.NonPublic;
+
+        for (System.Type type = source.GetType(); type != null; type = type.BaseType)
+        {
+            foreach (System.Reflection.FieldInfo field in type.GetFields(flags | System.Reflection.BindingFlags.DeclaredOnly))
+            {
+                if (!typeof(Shader).IsAssignableFrom(field.FieldType)) continue;
+                Shader shader = field.GetValue(source) as Shader;
+                Debug.Log("[SILENCE URP RUNTIME SHADER] " + owner + "." + field.Name + " = " +
+                    (shader == null ? "<NULL>" : shader.name + " (supported=" + shader.isSupported + ")"));
+            }
+
+            foreach (System.Reflection.PropertyInfo property in type.GetProperties(flags | System.Reflection.BindingFlags.DeclaredOnly))
+            {
+                if (property.GetIndexParameters().Length != 0 ||
+                    !typeof(Shader).IsAssignableFrom(property.PropertyType) ||
+                    property.GetGetMethod(true) == null)
+                    continue;
+
+                try
+                {
+                    Shader shader = property.GetValue(source, null) as Shader;
+                    Debug.Log("[SILENCE URP RUNTIME SHADER] " + owner + "." + property.Name + " = " +
+                        (shader == null ? "<NULL>" : shader.name + " (supported=" + shader.isSupported + ")"));
+                }
+                catch (System.Exception exception)
+                {
+                    Debug.LogError("[SILENCE URP RUNTIME SHADER] " + owner + "." + property.Name +
+                        " getter failed: " + exception.GetType().Name + ": " + exception.Message);
+                }
+            }
+        }
+    }
+
     private static void ValidateRuntimeRendererResources()
     {
         var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
@@ -1275,6 +1323,14 @@ public static class SilencePrototypeBootstrap
         }
         else
         {
+            LogRuntimeShaderReferences(runtimeShaders, "UniversalRenderPipelineRuntimeShaders");
+            var coreBlitColorAndDepthProperty = typeof(UniversalRenderPipelineRuntimeShaders).GetProperty(
+                "coreBlitColorAndDepthPS",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic);
+            if (coreBlitColorAndDepthProperty == null ||
+                coreBlitColorAndDepthProperty.GetValue(runtimeShaders, null) as Shader == null)
+                missing.Add("RuntimeShaders.coreBlitColorAndDepthPS");
             if (runtimeShaders.coreBlitPS == null) missing.Add("RuntimeShaders.coreBlitPS");
             if (runtimeShaders.blitHDROverlay == null) missing.Add("RuntimeShaders.blitHDROverlay");
             if (runtimeShaders.samplingPS == null) missing.Add("RuntimeShaders.samplingPS");
@@ -1294,6 +1350,7 @@ public static class SilencePrototypeBootstrap
         }
         else
         {
+            LogRuntimeShaderReferences(rendererResources, "UniversalRendererResources");
             if (rendererResources.copyDepthPS == null) missing.Add("RendererResources.copyDepthPS");
             if (rendererResources.cameraMotionVector == null) missing.Add("RendererResources.cameraMotionVector");
             if (rendererResources.stencilDeferredPS == null) missing.Add("RendererResources.stencilDeferredPS");
@@ -1307,7 +1364,9 @@ public static class SilencePrototypeBootstrap
         }
         else
         {
+            LogRuntimeShaderReferences(rendererData, "UniversalRendererData");
             object shaders = rendererData.postProcessData.shaders;
+            LogRuntimeShaderReferences(shaders, "UniversalRendererPostProcessShaders");
             foreach (var field in shaders.GetType().GetFields(
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
                 System.Reflection.BindingFlags.NonPublic))
