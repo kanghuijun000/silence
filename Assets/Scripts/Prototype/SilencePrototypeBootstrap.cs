@@ -1659,6 +1659,7 @@ public static class SilencePrototypeBootstrap
         string templatePath = emission
             ? "Silence/RuntimeLitEmissionTemplate"
             : "Silence/RuntimeLitTemplate";
+        SilenceWebGLDiagnostics.Trace("MATERIAL|template-load|begin|" + templatePath);
         Material template = Resources.Load<Material>(templatePath);
         if (template == null)
         {
@@ -1667,6 +1668,9 @@ public static class SilencePrototypeBootstrap
                 : "Silence/RuntimeUnlitTemplate";
             template = Resources.Load<Material>(templatePath);
         }
+        SilenceWebGLDiagnostics.Trace("MATERIAL|template-load|result|path=" + templatePath +
+            "|found=" + (template != null) +
+            "|shader=" + (template != null && template.shader != null ? template.shader.name : "<null>"));
 
         if (template == null)
             throw new System.InvalidOperationException(
@@ -1687,7 +1691,12 @@ public static class SilencePrototypeBootstrap
             ", shader=" + shader.name +
             ", shaderSupported=" + shader.isSupported);
 
+        SilenceWebGLDiagnostics.Trace("MATERIAL|constructor|begin|path=" + templatePath +
+            "|shader=" + shader.name + "|supported=" + shader.isSupported);
         var material = new Material(template);
+        SilenceWebGLDiagnostics.Trace("MATERIAL|constructor|complete|path=" + templatePath +
+            "|material=" + (material != null) +
+            "|shader=" + (material != null && material.shader != null ? material.shader.name : "<null>"));
         if (material == null || material.shader == null)
             throw new System.InvalidOperationException(
                 "런타임 재질 생성 후 셰이더가 유효하지 않습니다: " + templatePath);
