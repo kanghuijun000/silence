@@ -90,8 +90,18 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
     // Let the initial Unity frame settle before recording the actual title screen.
     await delay(1500);
     const titleScreen = await page.screenshot();
+    // Capture the managed lifecycle/log bridge before failing on browser errors.
+    // The previous ordering aborted here and discarded the only diagnostics
+    // capable of identifying which runtime subsystem emitted the null shader.
+    const titleDiagnostics = await page.evaluate(() =>
+      Array.isArray(window.__silenceDiagnostics)
+        ? window.__silenceDiagnostics.slice(-120) : null);
+    console.log("[WEBGL DIAGNOSTICS] Title-screen managed bridge:",
+      JSON.stringify(titleDiagnostics));
     if (errors.length)
-      throw new Error("Browser errors before Start was pressed:\\n" + errors.join("\\n"));
+      throw new Error("Browser errors before Start was pressed:\\n" +
+        errors.join("\\n") + "\\nManaged diagnostics: " +
+        JSON.stringify(titleDiagnostics));
     const startX = bounds.x + bounds.width * 0.5;
     const startY = bounds.y + bounds.height * 0.69;
     console.log("[WEBGL SMOKE] Start-button target: " + JSON.stringify({
