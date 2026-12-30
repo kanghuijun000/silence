@@ -81,6 +81,35 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
             (startButton != null) + "|interactable=" +
             (startButton != null && startButton.interactable) +
             "|canvas=" + (canvas != null && canvas.isActiveAndEnabled));
+        StartCoroutine(TraceInputReadiness());
+    }
+
+    private IEnumerator TraceInputReadiness()
+    {
+        // EventSystem.currentInputModule can legitimately be null during the
+        // first initialization frame. Do not let the browser test click until
+        // Unity has completed an update and activated its input module.
+        for (int frame = 0; frame < 180; frame++)
+        {
+            yield return null;
+            var current = EventSystem.current;
+            var module = current != null ? current.currentInputModule : null;
+            if (current != null && current.isActiveAndEnabled &&
+                module != null && module.isActiveAndEnabled)
+            {
+                SilenceWebGLDiagnostics.Trace("MENU|INPUT_READY|frame=" +
+                    Time.frameCount + "|module=" + module.GetType().Name +
+                    "|eventSystemEnabled=" + current.isActiveAndEnabled);
+                yield break;
+            }
+        }
+
+        var finalEventSystem = EventSystem.current;
+        var finalModule = finalEventSystem != null ? finalEventSystem.currentInputModule : null;
+        SilenceWebGLDiagnostics.Trace("MENU|INPUT_NOT_READY|frame=" + Time.frameCount +
+            "|eventSystem=" + (finalEventSystem != null) +
+            "|eventSystemEnabled=" + (finalEventSystem != null && finalEventSystem.isActiveAndEnabled) +
+            "|module=" + (finalModule != null ? finalModule.GetType().Name : "<none>"));
     }
 
     private void BeginGame()
