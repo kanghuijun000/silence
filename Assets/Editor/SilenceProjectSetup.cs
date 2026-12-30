@@ -488,6 +488,18 @@ public static class SilenceProjectSetup
                 throw new BuildFailedException("SILENCE: Korean UI font is missing required glyph U+" +
                     ((int)character).ToString("X4") + ".");
         }
+
+        // Legacy UGUI Text reads Font.material at runtime. Preserve the exact
+        // shader owned by the imported dynamic Font; retaining UI/Default alone
+        // does not retain the separate font-atlas material shader.
+        Material fontMaterial = font.material;
+        if (fontMaterial == null || fontMaterial.shader == null)
+            throw new BuildFailedException(
+                "SILENCE: Imported Korean UI font has no valid Font.material shader.");
+        EnsureShaderAlwaysIncluded(fontMaterial.shader);
+        ValidateShaderAlwaysIncluded(fontMaterial.shader);
+        Debug.Log("[SILENCE FONT SHADER] " + fontMaterial.shader.name +
+            " explicitly retained for runtime UGUI Text.");
     }
 
     private static void ConfigureLegacyInputHandling()
