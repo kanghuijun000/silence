@@ -78,6 +78,8 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
     {
         if (isBuilding) return;
         isBuilding = true;
+        Debug.Log("[SILENCE STARTUP TRACE] BeginGame entered; frame=" + Time.frameCount +
+            ", realtime=" + Time.realtimeSinceStartup.ToString("F3") + ".");
         startButton.interactable = false;
         retryButton.gameObject.SetActive(false);
         statusText.text = "게임 환경을 준비하고 있습니다...";
@@ -104,9 +106,13 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
         try
         {
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 1: runtime platform configuration starting.");
             SilencePrototypeBootstrap.ConfigurePlatformRuntime();
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 1: runtime platform configuration complete.");
             root = SilencePrototypeBootstrap.CreateRuntimeRoot();
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 2: runtime root created; BuildAtrium starting.");
             SilencePrototypeBootstrap.BuildAtrium(root.transform);
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 2: BuildAtrium complete.");
         }
         catch (Exception exception)
         {
@@ -119,6 +125,7 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
         try
         {
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 3: runtime NavMesh build starting.");
             navigationBuild = SilencePrototypeBootstrap.BeginRuntimeNavigation(root.transform, out surface);
             if (navigationBuild == null)
                 throw new InvalidOperationException("NavMesh 비동기 작업을 시작하지 못했습니다.");
@@ -161,7 +168,9 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
         try
         {
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 3: NavMesh async operation complete; finalizing navigation.");
             SilencePrototypeBootstrap.CompleteRuntimeNavigation(surface);
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 3: navigation finalization complete.");
         }
         catch (Exception exception)
         {
@@ -174,7 +183,9 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
         try
         {
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 4: hospital dressing starting.");
             SilencePrototypeBootstrap.BuildHospitalDressing(root.transform);
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 4: hospital dressing complete.");
         }
         catch (Exception exception)
         {
@@ -187,7 +198,9 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
         try
         {
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 5: objective objects starting.");
             SilencePrototypeBootstrap.BuildObjectiveObjects(root.transform);
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 5: objective objects complete.");
         }
         catch (Exception exception)
         {
@@ -202,12 +215,15 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
         GameObject monster = null;
         try
         {
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 6: player and camera creation starting.");
             player = SilencePrototypeBootstrap.BuildPlayer(root.transform);
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 6: player and camera creation complete.");
             monster = SilencePrototypeBootstrap.BuildMonster(root.transform, player.transform);
             SilencePrototypeBootstrap.BuildExit(root.transform);
             SilencePrototypeBootstrap.BuildRechargeStations(root.transform);
             SilencePrototypeBootstrap.BuildLighting(root.transform);
 
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 7: monster, exit, stations and lighting complete; audio setup starting.");
             SilencePrototypeAudio.Initialize(root.transform);
             SilencePrototypeAudio.AttachPlayer(player.transform);
             SilencePrototypeAudio.AttachMonster(monster.transform);
@@ -218,6 +234,7 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
             root.AddComponent<SilencePrototypeApplicationLifecycle>();
             root.AddComponent<SilenceQualitySettings>();
+            Debug.Log("[SILENCE STARTUP TRACE] Phase 7: gameplay systems and HUD setup complete.");
         }
         catch (Exception exception)
         {
@@ -247,6 +264,7 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
             if (canvas != null)
                 canvas.gameObject.SetActive(false);
 
+            Debug.Log("[SILENCE STARTUP TRACE] Final validation complete; transitioning to gameplay.");
             SilencePrototypeGameState.StartGame();
             Destroy(gameObject);
         }
