@@ -28,9 +28,12 @@ public static class SilencePrototypeBootstrap
             Object.FindAnyObjectByType<SilencePrototypeBootstrapMarker>() != null)
             return;
 
+        SilenceWebGLDiagnostics.Trace("BOOTSTRAP|CreatePrototype|entered");
         ConfigurePlatformRuntime();
+        SilenceWebGLDiagnostics.Trace("BOOTSTRAP|ConfigurePlatformRuntime|completed");
         var menuRoot = new GameObject("SILENCE_MAIN_MENU");
         menuRoot.AddComponent<SilencePrototypeMainMenu>().Initialize();
+        SilenceWebGLDiagnostics.Trace("BOOTSTRAP|MainMenu.Initialize|completed");
     }
 
     public static GameObject CreateRuntimeRoot()
