@@ -123,6 +123,21 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
       throw new Error("Managed-to-browser diagnostic bridge was not verified before the Start click.");
     }
 
+    // Wait for an actual managed confirmation that EventSystem has activated
+    // its input module. A fixed browser delay is not evidence of Unity readiness.
+    await page.waitForFunction(() =>
+      Array.isArray(window.__silenceDiagnostics) &&
+      window.__silenceDiagnostics.some(item => item.includes("MENU|INPUT_READY")),
+      null, { timeout: 20000 });
+    const inputReadyDiagnostics = await page.evaluate(() =>
+      window.__silenceDiagnostics.filter(item =>
+        item.includes("MENU|INPUT_READY") || item.includes("MENU|INPUT_NOT_READY")));
+    console.log("[WEBGL DIAGNOSTICS] Unity input readiness:", JSON.stringify(inputReadyDiagnostics));
+    if (inputReadyDiagnostics.some(item => item.includes("MENU|INPUT_NOT_READY"))) {
+      throw new Error("Unity EventSystem did not activate an input module: " +
+        JSON.stringify(inputReadyDiagnostics));
+    }
+
     // Simulate one real user gesture. Repeated synthetic clicks during the
     // loading transition obscure the actual startup path and pointer-lock timing.
     stage = "start-click";
