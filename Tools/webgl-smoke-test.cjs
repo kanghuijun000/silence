@@ -59,6 +59,7 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
       if (message.type() === "error") {
         errors.push("[" + stage + "] console: " + messageText + source);
       } else if (messageText.includes("[SILENCE MATERIAL TRACE]") ||
+                 messageText.includes("[SILENCE STARTUP TRACE]") ||
                  messageText.includes("[SILENCE URP") ||
                  messageText.includes("[SILENCE RUNTIME URP")) {
         console.log("[WEBGL UNITY TRACE] [" + stage + "] " + messageText + source);
