@@ -148,6 +148,7 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
         try
         {
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_3|NavMesh-build|begin");
             Debug.Log("[SILENCE STARTUP TRACE] Phase 3: runtime NavMesh build starting.");
             navigationBuild = SilencePrototypeBootstrap.BeginRuntimeNavigation(root.transform, out surface);
             if (navigationBuild == null)
@@ -191,9 +192,11 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
         try
         {
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_3|NavMesh-build|complete");
             Debug.Log("[SILENCE STARTUP TRACE] Phase 3: NavMesh async operation complete; finalizing navigation.");
             SilencePrototypeBootstrap.CompleteRuntimeNavigation(surface);
             Debug.Log("[SILENCE STARTUP TRACE] Phase 3: navigation finalization complete.");
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_3|navigation-finalize|complete");
         }
         catch (Exception exception)
         {
@@ -206,9 +209,11 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
         try
         {
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_4|hospital-dressing|begin");
             Debug.Log("[SILENCE STARTUP TRACE] Phase 4: hospital dressing starting.");
             SilencePrototypeBootstrap.BuildHospitalDressing(root.transform);
             Debug.Log("[SILENCE STARTUP TRACE] Phase 4: hospital dressing complete.");
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_4|hospital-dressing|complete");
         }
         catch (Exception exception)
         {
@@ -221,9 +226,11 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
         try
         {
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_5|objectives|begin");
             Debug.Log("[SILENCE STARTUP TRACE] Phase 5: objective objects starting.");
             SilencePrototypeBootstrap.BuildObjectiveObjects(root.transform);
             Debug.Log("[SILENCE STARTUP TRACE] Phase 5: objective objects complete.");
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_5|objectives|complete");
         }
         catch (Exception exception)
         {
@@ -238,9 +245,11 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
         GameObject monster = null;
         try
         {
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_6|player-camera|begin");
             Debug.Log("[SILENCE STARTUP TRACE] Phase 6: player and camera creation starting.");
             player = SilencePrototypeBootstrap.BuildPlayer(root.transform);
             Debug.Log("[SILENCE STARTUP TRACE] Phase 6: player and camera creation complete.");
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_6|player-camera|complete");
             monster = SilencePrototypeBootstrap.BuildMonster(root.transform, player.transform);
             SilencePrototypeBootstrap.BuildExit(root.transform);
             SilencePrototypeBootstrap.BuildRechargeStations(root.transform);
@@ -258,6 +267,7 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
             root.AddComponent<SilencePrototypeApplicationLifecycle>();
             root.AddComponent<SilenceQualitySettings>();
             Debug.Log("[SILENCE STARTUP TRACE] Phase 7: gameplay systems and HUD setup complete.");
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_7|gameplay-systems|complete");
         }
         catch (Exception exception)
         {
@@ -287,6 +297,7 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
             if (canvas != null)
                 canvas.gameObject.SetActive(false);
 
+            SilenceWebGLDiagnostics.Trace("STARTUP|FINAL_VALIDATION|complete");
             Debug.Log("[SILENCE STARTUP TRACE] Final validation complete; transitioning to gameplay.");
             SilencePrototypeGameState.StartGame();
             Destroy(gameObject);
