@@ -100,11 +100,54 @@ function changedPixelRatio(beforeBuffer, afterBuffer) {
         width: Math.round(bounds.width), height: Math.round(bounds.height) }
     }));
 
+    // Record the browser-side pointer path independently from Unity's managed
+    // callback. The C# -> .jslib bridge provides the authoritative managed trace.
+    await page.evaluate(() => {
+      window.__silenceBrowserInputTrace = [];
+      const canvasElement = document.querySelector("#unity-canvas");
+      for (const eventName of ["pointerdown", "pointerup", "mousedown", "mouseup", "click"]) {
+        canvasElement.addEventListener(eventName, event => {
+          window.__silenceBrowserInputTrace.push({
+            type: event.type,
+            x: event.clientX,
+            y: event.clientY,
+            target: event.target && event.target.id || event.target && event.target.tagName || "<unknown>"
+          });
+        }, true);
+      }
+    });
+    const preClickDiagnostics = await page.evaluate(() =>
+      Array.isArray(window.__silenceDiagnostics) ? window.__silenceDiagnostics.slice(-30) : null);
+    console.log("[WEBGL DIAGNOSTICS] Pre-click managed bridge:", JSON.stringify(preClickDiagnostics));
+    if (!preClickDiagnostics || !preClickDiagnostics.some(item => item.includes("MENU|READY"))) {
+      throw new Error("Managed-to-browser diagnostic bridge was not verified before the Start click.");
+    }
+
     // Simulate one real user gesture. Repeated synthetic clicks during the
     // loading transition obscure the actual startup path and pointer-lock timing.
     stage = "start-click";
     await page.mouse.click(startX, startY);
-    await delay(350);
+    await delay(750);
+
+    const clickDiagnostics = await page.evaluate(() => ({
+      managed: Array.isArray(window.__silenceDiagnostics)
+        ? window.__silenceDiagnostics.slice(-100) : null,
+      browserInput: window.__silenceBrowserInputTrace || []
+    }));
+    console.log("[WEBGL DIAGNOSTICS] After Start click:", JSON.stringify(clickDiagnostics));
+    const beginGameReached = clickDiagnostics.managed &&
+      clickDiagnostics.managed.some(item => item.includes("INPUT|BeginGame|ENTER"));
+    if (!beginGameReached) {
+      await page.screenshot({ path: "silence-webgl-smoke-failure.png" });
+      throw new Error("Start click did not reach SilencePrototypeMainMenu.BeginGame. " +
+        "Browser input and managed traces: " + JSON.stringify(clickDiagnostics) +
+        (errors.length ? " Browser errors: " + errors.join("\\n") : ""));
+    }
+    if (errors.length) {
+      await page.screenshot({ path: "silence-webgl-smoke-failure.png" });
+      throw new Error("Browser errors immediately after BeginGame was reached: " +
+        errors.join("\\n") + " Managed trace: " + JSON.stringify(clickDiagnostics.managed));
+    }
 
     stage = "game-startup";
     let gameScreen = null;
