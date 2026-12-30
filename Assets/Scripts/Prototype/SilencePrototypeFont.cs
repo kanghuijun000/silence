@@ -30,6 +30,15 @@ public static class SilencePrototypeFont
                     ((int)character).ToString("X4") + ".");
         }
 
+        // Fail with a useful managed diagnostic if the dynamic font's own
+        // material shader was not retained in the player build.
+        Material fontMaterial = font.material;
+        if (fontMaterial == null || fontMaterial.shader == null)
+            throw new InvalidOperationException(
+                "SILENCE UI font material or its shader is unavailable at runtime.");
+        Debug.Log("[SILENCE FONT MATERIAL] Runtime font shader: " +
+            fontMaterial.shader.name + " (supported=" + fontMaterial.shader.isSupported + ").");
+
         cachedFont = font;
         return cachedFont;
     }
