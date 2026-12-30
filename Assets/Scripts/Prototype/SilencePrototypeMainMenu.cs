@@ -21,8 +21,13 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
     public void Initialize()
     {
+        SilenceWebGLDiagnostics.Trace("MENU|Initialize|entered");
         if (EventSystem.current == null)
             new GameObject("SILENCE Main Menu EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+        SilenceWebGLDiagnostics.Trace("MENU|EventSystem|current=" +
+            (EventSystem.current != null) + "|module=" +
+            (EventSystem.current != null && EventSystem.current.currentInputModule != null
+                ? EventSystem.current.currentInputModule.GetType().Name : "<none>"));
 
         var canvasObject = new GameObject("SILENCE Main Menu Canvas",
             typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -72,11 +77,20 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
             Vector2.zero, new Vector2(240f, 66f));
         retryButton.gameObject.SetActive(false);
         retryButton.onClick.AddListener(BeginGame);
+        SilenceWebGLDiagnostics.Trace("MENU|READY|startButton=" +
+            (startButton != null) + "|interactable=" +
+            (startButton != null && startButton.interactable) +
+            "|canvas=" + (canvas != null && canvas.isActiveAndEnabled));
     }
 
     private void BeginGame()
     {
-        if (isBuilding) return;
+        SilenceWebGLDiagnostics.Trace("INPUT|BeginGame|ENTER|isBuilding=" + isBuilding);
+        if (isBuilding)
+        {
+            SilenceWebGLDiagnostics.Trace("INPUT|BeginGame|IGNORED_ALREADY_BUILDING");
+            return;
+        }
         isBuilding = true;
         Debug.Log("[SILENCE STARTUP TRACE] BeginGame entered; frame=" + Time.frameCount +
             ", realtime=" + Time.realtimeSinceStartup.ToString("F3") + ".");
@@ -88,15 +102,20 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
         // so it must never run after this user-gesture-bound WebGL request.
         SilencePrototypeGameState.Reset();
         SilencePrototypeObjectives.Reset();
+        SilenceWebGLDiagnostics.Trace("INPUT|BeginGame|state-reset-complete");
 
         // WebGL browsers require pointer-lock requests to originate directly
         // from a user gesture. Keep this request in the actual Start button callback.
+        SilenceWebGLDiagnostics.Trace("INPUT|BeginGame|cursor-lock-request-starting");
         SilencePrototypeGameState.RequestCursorLockFromUserGesture();
+        SilenceWebGLDiagnostics.Trace("INPUT|BeginGame|cursor-lock-request-returned");
         StartCoroutine(BuildGameRoutine());
+        SilenceWebGLDiagnostics.Trace("INPUT|BeginGame|coroutine-started");
     }
 
     private IEnumerator BuildGameRoutine()
     {
+        SilenceWebGLDiagnostics.Trace("STARTUP|BuildGameRoutine|entered");
         // Let Unity render the menu and the loading message before doing work.
         yield return null;
 
@@ -106,13 +125,17 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
         try
         {
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_1|platform-config|begin");
             Debug.Log("[SILENCE STARTUP TRACE] Phase 1: runtime platform configuration starting.");
             SilencePrototypeBootstrap.ConfigurePlatformRuntime();
             Debug.Log("[SILENCE STARTUP TRACE] Phase 1: runtime platform configuration complete.");
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_1|platform-config|complete");
             root = SilencePrototypeBootstrap.CreateRuntimeRoot();
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_2|BuildAtrium|begin");
             Debug.Log("[SILENCE STARTUP TRACE] Phase 2: runtime root created; BuildAtrium starting.");
             SilencePrototypeBootstrap.BuildAtrium(root.transform);
             Debug.Log("[SILENCE STARTUP TRACE] Phase 2: BuildAtrium complete.");
+            SilenceWebGLDiagnostics.Trace("STARTUP|PHASE_2|BuildAtrium|complete");
         }
         catch (Exception exception)
         {
@@ -276,6 +299,8 @@ public sealed class SilencePrototypeMainMenu : MonoBehaviour
 
     private void ShowFailure(GameObject runtimeRoot, Exception exception)
     {
+        SilenceWebGLDiagnostics.Trace("STARTUP|ShowFailure|" +
+            exception.GetType().Name + "|" + exception.Message + "|" + exception.StackTrace);
         Debug.LogException(exception);
         if (runtimeRoot != null)
             Destroy(runtimeRoot);
