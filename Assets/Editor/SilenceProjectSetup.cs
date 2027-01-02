@@ -489,17 +489,14 @@ public static class SilenceProjectSetup
                     ((int)character).ToString("X4") + ".");
         }
 
-        // Legacy UGUI Text reads Font.material at runtime. Preserve the exact
-        // shader owned by the imported dynamic Font; retaining UI/Default alone
-        // does not retain the separate font-atlas material shader.
+        // Confirm that the imported dynamic font exposes a usable material.
+        // Do not add its built-in GUI/Text Shader to Always Included Shaders:
+        // Unity marks that built-in shader HideFlags.DontSave and rejects it
+        // during player build serialization.
         Material fontMaterial = font.material;
         if (fontMaterial == null || fontMaterial.shader == null)
             throw new BuildFailedException(
                 "SILENCE: Imported Korean UI font has no valid Font.material shader.");
-        EnsureShaderAlwaysIncluded(fontMaterial.shader);
-        ValidateShaderAlwaysIncluded(fontMaterial.shader);
-        Debug.Log("[SILENCE FONT SHADER] " + fontMaterial.shader.name +
-            " explicitly retained for runtime UGUI Text.");
     }
 
     private static void ConfigureLegacyInputHandling()
