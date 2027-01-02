@@ -6,6 +6,7 @@ on:
     branches:
       - rebuild/unity-urp
       - fix/webgl-runtime-primitives
+      - fix/remove-invalid-font-shader-inclusion
 
 permissions:
   contents: read
